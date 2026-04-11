@@ -26,6 +26,14 @@ float _move_car_5=0.0f;
 float _move_car_6=0.0f;
 float _move_train=0.0f;
 
+// Pedestrian Animation Variables
+float _move_Pedestrian = -350.0f;
+float ped_leg_angle = 0.0f;
+
+// Celestial Auto-Orbit & Time Manipulation
+float celestial_angle = 0.0f;
+bool fastForward = false; // Tracks if the mouse is held down to speed up time
+
 float angle_Train=0.0f;
 float angleC1=0.0f;
 float angleC2=0.0f;
@@ -64,15 +72,13 @@ void callScene2(int x)
 }
 
 // --------------------------------------------------------
-// Custom Lighting Dimmer (Dims environment by 50% at night)
+// Custom Lighting Dimmer (Fixed Clamping to prevent Green bug)
 // --------------------------------------------------------
 void dimColor(GLubyte r, GLubyte g, GLubyte b)
 {
-    // Clamping fade to strictly [0.0, 1.0] to prevent GLubyte overflow (stops green flashing)
     float f = currentFade;
     if (f < 0.0f) f = 0.0f;
     if (f > 1.0f) f = 1.0f;
-
     float factor = 1.0f - (0.5f * f);
     glColor3ub((GLubyte)(r * factor), (GLubyte)(g * factor), (GLubyte)(b * factor));
 }
@@ -134,7 +140,6 @@ void CircleGlow(float xl, float yl, float r, GLubyte R, GLubyte G, GLubyte B)
 // --------------------------------------------------------
 void drawSkyGradient()
 {
-    // Clamping fade limits color wrapping issues which caused the sky to turn green
     float f = currentFade;
     if (f < 0.0f) f = 0.0f;
     if (f > 1.0f) f = 1.0f;
@@ -175,7 +180,7 @@ void Circle(float xl, float yl, float r, GLubyte R, GLubyte G, GLubyte B)
     glBegin(GL_POLYGON);
     for (int i = 0; i < 200; i++)
     {
-        float A = 2.0f * 3.1416f * float(i) / 200.0f;
+        float A = 2.0f * 3.1416f * float(i) / 200;
         float x = r * cos(A);
         float y = r * sin(A);
         glVertex2f(x + xl, y + yl);
@@ -183,19 +188,54 @@ void Circle(float xl, float yl, float r, GLubyte R, GLubyte G, GLubyte B)
     glEnd();
 }
 
-// Special dimmed circle for clouds, grass, trees, etc.
 void dimCircle(float xl, float yl, float r, GLubyte R, GLubyte G, GLubyte B)
 {
     dimColor(R, G, B);
     glBegin(GL_POLYGON);
     for (int i = 0; i < 200; i++)
     {
-        float A = 2.0f * 3.1416f * float(i) / 200.0f;
+        float A = 2.0f * 3.1416f * float(i) / 200;
         float x = r * cos(A);
         float y = r * sin(A);
         glVertex2f(x + xl, y + yl);
     }
     glEnd();
+}
+
+// --------------------------------------------------------
+// The Pedestrian Animation
+// --------------------------------------------------------
+void drawPedestrian(float x, float y)
+{
+    glPushMatrix();
+    glTranslatef(x, y, 0.0f);
+    // Head
+    dimColor(240, 200, 160);
+    glBegin(GL_POLYGON);
+    for(int i=0; i<20; i++)
+    {
+        float A = (i*2*3.1416f)/20;
+        glVertex2f(4*cos(A), 25+4*sin(A));
+    }
+    glEnd();
+    // Body
+    dimColor(50, 50, 200);
+    glBegin(GL_QUADS);
+    glVertex2f(-3, 10);
+    glVertex2f(3, 10);
+    glVertex2f(3, 21);
+    glVertex2f(-3, 21);
+    glEnd();
+    // Legs (Animated)
+    glLineWidth(3);
+    glBegin(GL_LINES);
+    dimColor(30, 30, 30);
+    glVertex2f(0, 10);
+    glVertex2f(5*sin(ped_leg_angle), 0); // Leg 1
+    glVertex2f(0, 10);
+    glVertex2f(5*sin(-ped_leg_angle), 0); // Leg 2
+    glEnd();
+    glPopMatrix();
 }
 
 //aircraft
@@ -294,21 +334,21 @@ void cloud6()
     glPopMatrix();
 }
 
-// Orbiting Sun & Moon (Scene 1)
+// --------------------------------------------------------
+// Dynamic Auto-Orbiting Sun & Moon
+// --------------------------------------------------------
 void Sun()
 {
-    float theta = 1.5708f + currentFade * 3.14159f; // Orbit from top to bottom
-    float sx = 350.0f * cos(theta);
-    float sy = 350.0f * sin(theta);
-    Circle(sx, sy, 40, 255, 220, 0); // Sun stays full brightness
+    float sx = -350.0f * cos(celestial_angle);
+    float sy = 350.0f * sin(celestial_angle);
+    if(sy > -50.0f) Circle(sx, sy, 40, 255, 220, 0);
 }
 
 void Moon()
 {
-    float theta = -1.5708f + currentFade * 3.14159f; // Orbit from bottom to top
-    float mx = 350.0f * cos(theta);
-    float my = 350.0f * sin(theta);
-    Circle(mx, my, 35, 255, 255, 200); // Moon stays full brightness
+    float mx = -350.0f * cos(celestial_angle - 3.14159f);
+    float my = 350.0f * sin(celestial_angle - 3.14159f);
+    if(my > -50.0f) Circle(mx, my, 35, 255, 255, 200);
 }
 
 void stars()
@@ -335,63 +375,61 @@ void stars()
 // --------------------------------------------------------
 void sun()
 {
-    float theta = 1.5708f + currentFade * 3.14159f; // Orbit from top to bottom
-    float sx = 350.0f * cos(theta);
-    float sy = 350.0f * sin(theta);
-    Circle(sx, sy, 20, 240, 210, 38);
+    float sx = -350.0f * cos(celestial_angle);
+    float sy = 350.0f * sin(celestial_angle);
+    if(sy > -50.0f) Circle(sx, sy, 20, 240, 210, 38);
 }
 
 void moon()
 {
-    float theta = -1.5708f + currentFade * 3.14159f; // Orbit from bottom to top
-    float mx = 350.0f * cos(theta);
-    float my = 350.0f * sin(theta);
-    Circle(mx, my, 20, 255, 255, 200);
+    float mx = -350.0f * cos(celestial_angle - 3.14159f);
+    float my = 350.0f * sin(celestial_angle - 3.14159f);
+    if(my > -50.0f) Circle(mx, my, 20, 255, 255, 200);
 }
 
 void cloud_1()
 {
     glPushMatrix();
     glTranslatef(_move_cloud, 0.0f, 0.0f);
-    dimCircle(-380.0f, 330.0f, 10.05f, 255, 255, 255);
+    dimCircle(-400.0f, 330.0f, 10.0f, 255, 255, 255);
+    dimCircle(-410.0f, 330.0f, 8.0f, 255, 255, 255);
     dimCircle(-390.0f, 330.0f, 8.0f, 255, 255, 255);
-    dimCircle(-370.0f, 330.0f, 8.0f, 255, 255, 255);
     glPopMatrix();
 }
 void cloud_2()
 {
     glPushMatrix();
     glTranslatef(_move_cloud, 0.0f, 0.0f);
-    dimCircle(-280.0f, 330.0f, 10.05f, 255, 255, 255);
-    dimCircle(-290.0f, 330.0f, 8.0f, 255, 255, 255);
-    dimCircle(-270.0f, 330.0f, 8.0f, 255, 255, 255);
+    dimCircle(-150.0f, 330.0f, 10.0f, 255, 255, 255);
+    dimCircle(-160.0f, 330.0f, 8.0f, 255, 255, 255);
+    dimCircle(-140.0f, 330.0f, 8.0f, 255, 255, 255);
     glPopMatrix();
 }
 void cloud_3()
 {
     glPushMatrix();
     glTranslatef(_move_cloud, 0.0f, 0.0f);
-    dimCircle(-10.0f, 338.0f, 8.05f, 255, 255, 255);
-    dimCircle(10.0f, 338.0f, 8.0f, 255, 255, 255);
-    dimCircle(0.0f, 338.0f, 10.0f, 255, 255, 255);
+    dimCircle(100.0f, 338.0f, 8.0f, 255, 255, 255);
+    dimCircle(110.0f, 338.0f, 8.0f, 255, 255, 255);
+    dimCircle(90.0f, 338.0f, 10.0f, 255, 255, 255);
     glPopMatrix();
 }
 void cloud_4()
 {
     glPushMatrix();
     glTranslatef(_move_cloud, 0.0f, 0.0f);
-    dimCircle(-160.0f, 335.0f, 8.05f, 255, 255, 255);
-    dimCircle(-140.0f, 335.0f, 8.0f, 255, 255, 255);
-    dimCircle(-150.0f, 335.0f, 10.0f, 255, 255, 255);
+    dimCircle(350.0f, 335.0f, 8.0f, 255, 255, 255);
+    dimCircle(360.0f, 335.0f, 8.0f, 255, 255, 255);
+    dimCircle(340.0f, 335.0f, 10.0f, 255, 255, 255);
     glPopMatrix();
 }
 void cloud_5()
 {
     glPushMatrix();
     glTranslatef(_move_cloud, 0.0f, 0.0f);
-    dimCircle(230.0f, 335.0f, 8.05f, 255, 255, 255);
-    dimCircle(210.0f, 335.0f, 8.0f, 255, 255, 255);
-    dimCircle(220.0f, 335.0f, 10.0f, 255, 255, 255);
+    dimCircle(600.0f, 335.0f, 8.0f, 255, 255, 255);
+    dimCircle(610.0f, 335.0f, 8.0f, 255, 255, 255);
+    dimCircle(590.0f, 335.0f, 10.0f, 255, 255, 255);
     glPopMatrix();
 }
 
@@ -403,8 +441,8 @@ void mountain()
     for(int i=0; i<200; i++)
     {
         dimColor(85, 145, 45);
-        float A=(i*2.0f*3.1416f)/200.0f;
-        glVertex2f((800.0f * cos(A))-200.0f, (800.0f * sin(A))-600.0f );
+        float A=(i*2*3.1416)/200;
+        glVertex2f((800 * cos(A))-200, (800 * sin(A))-600 );
     }
     glEnd();
 
@@ -412,8 +450,8 @@ void mountain()
     for(int i=0; i<200; i++)
     {
         dimColor(125, 195, 80);
-        float A=(i*2.0f*3.1416f)/200.0f;
-        glVertex2f((700.0f * cos(A))+240.0f, (700.0f * sin(A))-530.0f );
+        float A=(i*2*3.1416)/200;
+        glVertex2f((700 * cos(A))+240, (700 * sin(A))-530 );
     }
     glEnd();
 }
@@ -431,7 +469,7 @@ void building1()
 
     glLineWidth(10);
     glBegin(GL_LINES);
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150); // Keep Windows fully bright!
+    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
     else dimColor(110, 181, 163);
 
     glVertex2f(-135,215);
@@ -682,8 +720,7 @@ void St_Building_2()
     glVertex2f(0, 0);
     glVertex2f(0, 11);
     glEnd();
-    glPopMatrix(); // Red hand stays bright
-    // -------------------------
+    glPopMatrix();
 
     glBegin(GL_QUADS);
     dimColor(242, 228, 184);
@@ -752,6 +789,7 @@ void St_Building_4()
     dimCircle(-162.5, 140, 12,130, 75, 1);
 }
 
+// ORIGINAL TREES RESTORED
 void tree1()
 {
     glLineWidth(15);
@@ -790,7 +828,7 @@ void Wheel_Structure(float xl2, float yl2, float r1,float L,GLubyte R,GLubyte G,
     glBegin(GL_POLYGON);
     for (int i = 0; i < 200; i++)
     {
-        float A = (i * 2.0f * 3.1416f) / 200.0f;
+        float A = (i * 2 * 3.1416f) / 200;
         glVertex2f(r1 * cos(A), r1 * sin(A));
     }
     glEnd();
@@ -800,7 +838,7 @@ void Wheel_Structure(float xl2, float yl2, float r1,float L,GLubyte R,GLubyte G,
     glBegin(GL_LINES);
     for (int i = 0; i < 6; i++)
     {
-        float A = (i * 2.0f * 3.1416f) / 6.0f;
+        float A = (i * 2 * 3.1416f) / 6;
         glVertex2f(0, 0);
         glVertex2f(r1 * cos(A)*L, r1 * sin(A)*L);
     }
@@ -855,7 +893,7 @@ void Train(float trainX,float trainY,float wheeltAngle)
     glVertex2f(765,105);
     glEnd();
 
-    drawHeadlight(360, 125, 250, 60, false); // Smoothed Headlight Left
+    drawHeadlight(360, 125, 250, 60, false);
 
     glLineWidth(6.0f);
     glBegin(GL_LINES);
@@ -1036,14 +1074,14 @@ void renderStationLamp(float x)
     glVertex2f(x+15,130);
     glEnd();
 
-    CircleGlow(x+15, 115, 60, 255, 255, 150); // SOFT GLOW
+    CircleGlow(x+15, 115, 60, 255, 255, 150);
     if (currentFade > 0.05f)
     {
-        Circle(x+15, 115, 8, 255, 255, 150); // Lit bulb
+        Circle(x+15, 115, 8, 255, 255, 150);
     }
     else
     {
-        dimCircle(x+15, 115, 5, 255, 245, 244); // Unlit bulb
+        dimCircle(x+15, 115, 5, 255, 245, 244);
     }
 
     glBegin(GL_QUADS);
@@ -1089,47 +1127,6 @@ void renderStationLampLeft(float x)
     glEnd();
 }
 
-// Animations
-void update_aircraft(int value)
-{
-    _move_aircraft+=speed_AC;
-    if(_move_aircraft>=1050.0f) _move_aircraft=-350.0f;
-    glutPostRedisplay();
-    glutTimerFunc(20, update_aircraft, 0);
-}
-
-void update_Train(int value)
-{
-    if(mt)
-    {
-        _move_Train -= 1.8f;
-        if(_move_Train<-1400) _move_Train=350;
-    }
-    glutPostRedisplay();
-    glutTimerFunc(20, update_Train, 0);
-}
-
-// Kinematic Match Fixes: Distance covered = Circumference (2 * PI * r). Angle = (Speed / Circumference) * 360.
-void update_angle_wheel(int value)
-{
-    if(rotation && mt)
-    {
-        float circumference = 2.0f * 3.14159f * 10.0f; // Radius is 10
-        angle += (1.8f / circumference) * 360.0f;
-        if (angle >= 360.0f) angle -= 360.0f;
-    }
-    glutPostRedisplay();
-    glutTimerFunc(20, update_angle_wheel, 0);
-}
-
-void update_cloud(int value)
-{
-    _move_Cloud += 0.2f;
-    if (_move_Cloud > 800.0f) _move_Cloud = -800.0f;
-    glutPostRedisplay();
-    glutTimerFunc(20, update_cloud, 0);
-}
-
 // Scene 2 specific
 void renderCityLamp(float x)
 {
@@ -1151,6 +1148,7 @@ void renderCityLamp(float x)
     }
 }
 
+// ORIGINAL TREES RESTORED FOR SCENE 2
 void Tree1()
 {
     glLineWidth(10.5f);
@@ -1279,10 +1277,9 @@ void Building_3()
     glVertex2f(-160, 280);
     glVertex2f(-100, 280);
     glVertex2f(-100, 200);
-    //  Windows
+
     if(currentFade > 0.5f) glColor3ub(255, 235, 150);
     else dimColor(121, 155, 252);
-
     glVertex2f(-150, 265);
     glVertex2f(-145, 265);
     glVertex2f(-145, 255);
@@ -1290,7 +1287,6 @@ void Building_3()
 
     if(currentFade > 0.5f) glColor3ub(255, 235, 150);
     else dimColor(171, 194, 204);
-
     glVertex2f(-150, 245);
     glVertex2f(-145, 245);
     glVertex2f(-145, 235);
@@ -1298,7 +1294,6 @@ void Building_3()
 
     if(currentFade > 0.5f) glColor3ub(255, 235, 150);
     else dimColor(121, 155, 252);
-
     glVertex2f(-150, 225);
     glVertex2f(-145, 225);
     glVertex2f(-145, 215);
@@ -1310,7 +1305,6 @@ void Building_3()
 
     if(currentFade > 0.5f) glColor3ub(255, 235, 150);
     else dimColor(171, 194, 204);
-
     glVertex2f(-115, 245);
     glVertex2f(-110, 245);
     glVertex2f(-110, 235);
@@ -1318,7 +1312,6 @@ void Building_3()
 
     if(currentFade > 0.5f) glColor3ub(255, 235, 150);
     else dimColor(121, 155, 252);
-
     glVertex2f(-115, 225);
     glVertex2f(-110, 225);
     glVertex2f(-110, 215);
@@ -1335,10 +1328,8 @@ void Building_4()
     glVertex2f(-20, 310);
     glVertex2f(-20, 200);
 
-    //Windows
     if(currentFade > 0.5f) glColor3ub(255, 235, 150);
     else dimColor(121, 155, 252);
-
     glVertex2f(-92, 290);
     glVertex2f(-86, 290);
     glVertex2f(-86, 282);
@@ -1366,7 +1357,6 @@ void Building_4()
 
     if(currentFade > 0.5f) glColor3ub(255, 235, 150);
     else dimColor(171, 194, 204);
-
     glVertex2f(-65, 290);
     glVertex2f(-55, 290);
     glVertex2f(-55, 275);
@@ -1391,10 +1381,8 @@ void Building_5()
     glVertex2f(40, 260);
     glVertex2f(40, 200);
 
-    //  Windows
     if(currentFade > 0.5f) glColor3ub(255, 235, 150);
     else dimColor(121, 155, 252);
-
     glVertex2f(-10, 250);
     glVertex2f(0, 250);
     glVertex2f(0, 240);
@@ -1406,7 +1394,6 @@ void Building_5()
 
     if(currentFade > 0.5f) glColor3ub(255, 235, 150);
     else dimColor(171, 194, 204);
-
     glVertex2f(-10, 220);
     glVertex2f(0, 220);
     glVertex2f(0, 210);
@@ -1426,10 +1413,9 @@ void Building_6()
     glVertex2f(40, 300);
     glVertex2f(100, 300);
     glVertex2f(100, 200);
-    //  Windows
+
     if(currentFade > 0.5f) glColor3ub(255, 235, 150);
     else dimColor(121, 155, 252);
-
     glVertex2f(65, 290);
     glVertex2f(75, 290);
     glVertex2f(75, 270);
@@ -1437,7 +1423,6 @@ void Building_6()
 
     if(currentFade > 0.5f) glColor3ub(255, 235, 150);
     else dimColor(171, 194, 204);
-
     glVertex2f(65, 255);
     glVertex2f(75, 255);
     glVertex2f(75, 235);
@@ -1445,7 +1430,6 @@ void Building_6()
 
     if(currentFade > 0.5f) glColor3ub(255, 235, 150);
     else dimColor(121, 155, 252);
-
     glVertex2f(65, 220);
     glVertex2f(75, 220);
     glVertex2f(75, 200);
@@ -1462,10 +1446,8 @@ void Building_7()
     glVertex2f(180, 320);
     glVertex2f(180, 200);
 
-    //  Windows
     if(currentFade > 0.5f) glColor3ub(255, 235, 150);
     else dimColor(121, 155, 252);
-
     glVertex2f(110, 310);
     glVertex2f(120, 310);
     glVertex2f(120, 290);
@@ -1493,7 +1475,6 @@ void Building_7()
 
     if(currentFade > 0.5f) glColor3ub(255, 235, 150);
     else dimColor(171, 194, 204);
-
     glVertex2f(135, 310);
     glVertex2f(150, 310);
     glVertex2f(150, 280);
@@ -1513,10 +1494,9 @@ void Building_8()
     glVertex2f(180, 300);
     glVertex2f(260, 300);
     glVertex2f(260, 200);
-    //  Windows
+
     if(currentFade > 0.5f) glColor3ub(255, 235, 150);
     else dimColor(121, 155, 252);
-
     glVertex2f(190, 280);
     glVertex2f(200, 280);
     glVertex2f(200, 260);
@@ -1528,7 +1508,6 @@ void Building_8()
 
     if(currentFade > 0.5f) glColor3ub(255, 235, 150);
     else dimColor(171, 194, 204);
-
     glVertex2f(190, 240);
     glVertex2f(200, 240);
     glVertex2f(200, 220);
@@ -2023,25 +2002,27 @@ void update_fades(int value)
     if (!isDay && fadeS2 < 1.0f) fadeS2 += 0.02f;
     if (isDay && fadeS2 > 0.0f) fadeS2 -= 0.02f;
 
-    // EXTREMELY CRITICAL FIX: Clamp limits perfectly so GLubyte doesn't wrap/underflow
-    // This entirely stops the screen from turning bright green/blue
     if(fadeS1 > 1.0f) fadeS1 = 1.0f;
     if(fadeS1 < 0.0f) fadeS1 = 0.0f;
     if(fadeS2 > 1.0f) fadeS2 = 1.0f;
     if(fadeS2 < 0.0f) fadeS2 = 0.0f;
 
     glutPostRedisplay();
-    glutTimerFunc(30, update_fades, 0); // Updates fading 30ms
+    glutTimerFunc(30, update_fades, 0);
 }
 
-// Updates
+// --------------------------------------------------------
+// Object Updates (Animations & Kinematics)
+// --------------------------------------------------------
+
 void update_Clouds(int value)
 {
-    _move_cloud += 0.1f;
-    if (_move_cloud > 750.0f) _move_cloud = -350.0f;
+    _move_cloud += 0.5f;
+    if (_move_cloud > 400.0f) _move_cloud = -800.0f;
     glutPostRedisplay();
     glutTimerFunc(20, update_Clouds, 0);
 }
+
 void update_car_1(int value)
 {
     _move_car_1+=speedC1;
@@ -2095,13 +2076,48 @@ void update_train(int value)
     glutTimerFunc(20, update_train, 0);
 }
 
-// Kinematic Match Fixes: Distance covered = Circumference (2 * PI * r). Angle = (Speed / Circumference) * 360.
+void update_pedestrian(int value)
+{
+    _move_Pedestrian += 0.8f;
+    if(_move_Pedestrian > 350.0f) _move_Pedestrian = -350.0f;
+    ped_leg_angle += 0.15f;
+    glutPostRedisplay();
+    glutTimerFunc(20, update_pedestrian, 0);
+}
+
+// --------------------------------------------------------
+// THE "NEW PHYSICS": Auto-Celestial Orbit & Time Fast-Forward
+// --------------------------------------------------------
+
+void update_celestial(int value)
+{
+    // Speed increases drastically if the mouse button is held down (Fast-Forward mode!)
+    float speed = fastForward ? 0.025f : 0.0015f;
+    celestial_angle += speed;
+
+    if (celestial_angle >= 6.28318f) celestial_angle -= 6.28318f;
+
+    // Automatically trigger Night when Sun goes below horizon (PI radians)
+    if (celestial_angle < 3.14159f)
+    {
+        Day = true;
+        isDay = true;
+    }
+    else
+    {
+        Day = false;
+        isDay = false;
+    }
+
+    glutPostRedisplay();
+    glutTimerFunc(30, update_celestial, 0);
+}
+
 void update_angle_c1(int value)
 {
     if (rotateC1)
     {
-        float circumference = 2.0f * 3.14159f * 7.0f; // Radius = 7
-        angleC1 -= (speedC1 / circumference) * 360.0f;
+        angleC1 -= (speedC1 / 7.0f) * 57.295f;
         if (angleC1 <= -360.0f) angleC1 += 360.0f;
     }
     glutPostRedisplay();
@@ -2112,8 +2128,7 @@ void update_angle_c2(int value)
 {
     if (rotateC2)
     {
-        float circumference = 2.0f * 3.14159f * 7.0f; // Radius = 7
-        angleC2 -= (speedC2 / circumference) * 360.0f;
+        angleC2 -= (speedC2 / 7.0f) * 57.295f;
         if (angleC2 <= -360.0f) angleC2 += 360.0f;
     }
     glutPostRedisplay();
@@ -2124,8 +2139,7 @@ void update_angle_c3(int value)
 {
     if(rotateC3)
     {
-        float circumference = 2.0f * 3.14159f * 7.0f; // Radius = 7
-        angleC3 -= (speedC3 / circumference) * 360.0f;
+        angleC3 -= (speedC3 / 7.0f) * 57.295f;
         if (angleC3 <= -360.0f) angleC3 += 360.0f;
     }
     glutPostRedisplay();
@@ -2136,8 +2150,7 @@ void update_angle_c4(int value)
 {
     if(rotateC4)
     {
-        float circumference = 2.0f * 3.14159f * 7.0f; // Radius = 7
-        angleC4 += (speedC4 / circumference) * 360.0f;
+        angleC4 += (speedC4 / 7.0f) * 57.295f;
         if (angleC4 >= 360.0f) angleC4 -= 360.0f;
     }
     glutPostRedisplay();
@@ -2148,8 +2161,7 @@ void update_angle_c5(int value)
 {
     if(rotateC5)
     {
-        float circumference = 2.0f * 3.14159f * 9.0f; // Radius = 9
-        angleC5 += (speedC5 / circumference) * 360.0f;
+        angleC5 += (speedC5 / 9.0f) * 57.295f;
         if (angleC5 >= 360.0f) angleC5 -= 360.0f;
     }
     glutPostRedisplay();
@@ -2160,8 +2172,7 @@ void update_angle_c6(int value)
 {
     if(rotateC6)
     {
-        float circumference = 2.0f * 3.14159f * 9.0f; // Radius = 9
-        angleC6 += (speedC6 / circumference) * 360.0f;
+        angleC6 += (speedC6 / 9.0f) * 57.295f;
         if (angleC6 >= 360.0f) angleC6 -= 360.0f;
     }
     glutPostRedisplay();
@@ -2172,19 +2183,35 @@ void update_angle_train(int value)
 {
     if (rotateWheel && moveTrain)
     {
-        float circumference = 2.0f * 3.14159f * 4.0f; // Radius = 4
-        angle_Train += (1.8f / circumference) * 360.0f;
+        angle_Train += (1.8f / 4.0f) * 57.295f;
         if (angle_Train >= 360.0f) angle_Train -= 360.0f;
     }
     glutPostRedisplay();
     glutTimerFunc(20, update_angle_train, 0);
 }
 
+void update_angle_wheel(int value)
+{
+    if(rotation && mt)
+    {
+        angle += (1.8f / 10.0f) * 57.295f;
+        if (angle >= 360.0f) angle -= 360.0f;
+    }
+    glutPostRedisplay();
+    glutTimerFunc(20, update_angle_wheel, 0);
+}
 
+// Fixed Mouse Event: Hold click down to fast-forward time!
 void mouse(int button, int state, int x, int y)
 {
-    if (button == GLUT_LEFT_BUTTON && state == GLUT_DOWN) isDay = !isDay;
-    if (button == GLUT_RIGHT_BUTTON && state == GLUT_DOWN) Day = !Day;
+    if (state == GLUT_DOWN)
+    {
+        fastForward = true;
+    }
+    else if (state == GLUT_UP)
+    {
+        fastForward = false;
+    }
 }
 
 //  Displays
@@ -2252,6 +2279,7 @@ void Scene2()
     sun();
     moon();
     stars();
+
     cloud_1();
     cloud_2();
     cloud_3();
@@ -2287,6 +2315,10 @@ void Scene2()
     car5(_move_car_5,-4,angleC5);
 
     trainS2(_move_train,1,angle_Train);
+
+    // Draw the walking Pedestrian on the upper sidewalk grass
+    drawPedestrian(_move_Pedestrian, 100);
+
     glutSwapBuffers();
 }
 
@@ -2408,27 +2440,55 @@ void keyboard(unsigned char key, int x, int y)
     glutPostRedisplay();
 }
 
+void update_cloud(int value)
+{
+    _move_Cloud += 0.2f;
+    if (_move_Cloud > 800.0f) _move_Cloud = -800.0f;
+    glutPostRedisplay();
+    glutTimerFunc(20, update_cloud, 0);
+}
+
+void update_aircraft(int value)
+{
+    _move_aircraft+=speed_AC;
+    if(_move_aircraft>=1050.0f) _move_aircraft=-350.0f;
+    glutPostRedisplay();
+    glutTimerFunc(20, update_aircraft, 0);
+}
+
+void update_Train(int value)
+{
+    if(mt)
+    {
+        _move_Train -= 1.8f;
+        if(_move_Train<-1400) _move_Train=350;
+    }
+    glutPostRedisplay();
+    glutTimerFunc(20, update_Train, 0);
+}
+
 void inIt()
 {
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
     gluOrtho2D(-350.0f, 350.0f,0.0f, 350.0f);
     glMatrixMode(GL_MODELVIEW);
-    // Global Blending removed to stop the sky turning green.
 }
 
 int main(int argc, char** argv)
 {
     glutInit(&argc, argv);
     glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB);
-    glutInitWindowSize(320, 320);
+    glutInitWindowSize(600, 600); // Expanded for better desktop viewing
     glutInitWindowPosition(100,100);
-    glutCreateWindow("Transition Animation");
+    glutCreateWindow("Daffodil Smart City - Final Architecture");
     inIt();
 
     glutDisplayFunc(Scene1);
 
-    glutTimerFunc(30, update_fades, 0); // Fading logic starter
+    // Automation Timers
+    glutTimerFunc(30, update_fades, 0);
+    glutTimerFunc(30, update_celestial, 0); // Triggers the auto-orbit and day/night sync
 
     glutTimerFunc(20, update_cloud, 0);
     glutTimerFunc(20, update_Train, 0);
@@ -2452,10 +2512,12 @@ int main(int argc, char** argv)
     glutTimerFunc(20, update_angle_c5, 0);
     glutTimerFunc(20, update_angle_c6, 0);
 
+    // Timer for the pedestrian animation
+    glutTimerFunc(20, update_pedestrian, 0);
+
     glutKeyboardFunc(keyboard);
     glutMouseFunc(mouse);
 
     glutMainLoop();
     return 0;
 }
-

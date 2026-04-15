@@ -9,94 +9,96 @@ using namespace std;
 // Variables from Scene 1
 float _move_Cloud = 0.0f;
 bool Day = true;
-float _move_Train=0.0f;
+float _move_Train = 0.0f;
 float angle = 0.0f;
 bool mt = true;
 bool rotation = true;
-float _move_aircraft=0.0f;
-float speed_AC= 1.0f;
+float _move_aircraft = 0.0f;
+float speed_AC = 1.0f;
 
 // Variables from Scene 2
-float _move_cloud=0.0f;
-float _move_car_1=0.0f;
-float _move_car_2=0.0f;
-float _move_car_3=0.0f;
-float _move_car_4=0.0f;
-float _move_car_5=0.0f;
-float _move_car_6=0.0f;
-float _move_train=0.0f;
+float _move_cloud = 0.0f;
+float _move_car_1 = 0.0f;
+float _move_car_2 = 0.0f;
+float _move_car_3 = 0.0f;
+float _move_car_4 = 0.0f;
+float _move_car_5 = 0.0f;
+float _move_car_6 = 0.0f;
+float _move_train = 0.0f;
 
 // Pedestrian Animation Variables
 float _move_Pedestrian = -350.0f;
 float ped_leg_angle = 0.0f;
-
+// Variables for the new Right-to-Left pedestrian
+float _move_Pedestrian_RtoL = 400.0f; // Starting from the right
+float ped_leg_angle_RtoL = 0.0f;       // Walk cycle leg angle
 // Celestial Auto-Orbit & Time Manipulation
 float celestial_angle = 0.0f;
 bool fastForward = false; // Tracks if the mouse is held down to speed up time
 
-float angle_Train=0.0f;
-float angleC1=0.0f;
-float angleC2=0.0f;
-float angleC3=0.0f;
-float angleC4=0.0f;
-float angleC5=0.0f;
-float angleC6=0.0f;
+float angle_Train = 0.0f;
+float angleC1 = 0.0f;
+float angleC2 = 0.0f;
+float angleC3 = 0.0f;
+float angleC4 = 0.0f;
+float angleC5 = 0.0f;
+float angleC6 = 0.0f;
 
-bool moveTrain=true;
-bool rotateWheel=true;
+bool moveTrain = true;
+bool rotateWheel = true;
 
-bool rotateC1=true;
-float speedC1=1.0f;
-bool rotateC2=true;
-float speedC2=1.0f;
-bool rotateC3=true;
-float speedC3=1.0f;
-bool rotateC4=true;
-float speedC4=1.0f;
-bool rotateC5=true;
-float speedC5=1.0f;
-bool rotateC6=true;
-float speedC6=1.0f;
+bool rotateC1 = true;
+float speedC1 = 1.0f;
+bool rotateC2 = true;
+float speedC2 = 1.0f;
+bool rotateC3 = true;
+float speedC3 = 1.0f;
+bool rotateC4 = true;
+float speedC4 = 1.0f;
+bool rotateC5 = true;
+float speedC5 = 1.0f;
+bool rotateC6 = true;
+float speedC6 = 1.0f;
 
-bool isDay=true;
+bool isDay = true;
 
 // --- Smooth Fading Variables ---
-float fadeS1 = 0.0f; // 0 = Day, 1 = Night for Scene 1
-float fadeS2 = 0.0f; // 0 = Day, 1 = Night for Scene 2
+float fadeS1 = 0.0f;      // 0 = Day, 1 = Night for Scene 1
+float fadeS2 = 0.0f;      // 0 = Day, 1 = Night for Scene 2
 float currentFade = 0.0f; // The global fade tracked during drawing
 
 void Scene2();
-void callScene2(int x)
-{
-    glutDisplayFunc(Scene2);
-}
+void callScene2(int x) { glutDisplayFunc(Scene2); }
 
 // --------------------------------------------------------
-// Custom Lighting Dimmer (Fixed Clamping to prevent Green bug)
+// Custom Lighting Dimmer
 // --------------------------------------------------------
 void dimColor(GLubyte r, GLubyte g, GLubyte b)
 {
     float f = currentFade;
-    if (f < 0.0f) f = 0.0f;
-    if (f > 1.0f) f = 1.0f;
+    if (f < 0.0f)
+        f = 0.0f;
+    if (f > 1.0f)
+        f = 1.0f;
     float factor = 1.0f - (0.5f * f);
     glColor3ub((GLubyte)(r * factor), (GLubyte)(g * factor), (GLubyte)(b * factor));
 }
 
 // --------------------------------------------------------
-// Realistic Headlights (For Cars & Trains)
+// Realistic Headlights
 // --------------------------------------------------------
 void drawHeadlight(float startX, float startY, float length, float spread, bool pointingRight)
 {
-    if (currentFade < 0.05f) return; // Only draw when it starts getting dark
+    if (currentFade < 0.05f)
+        return;
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glBegin(GL_POLYGON);
 
-    glColor4ub(255, 255, 150, (GLubyte)(180 * currentFade)); // Source fades in smoothly
+    glColor4ub(255, 255, 150, (GLubyte)(180 * currentFade));
     glVertex2f(startX, startY);
 
-    glColor4ub(255, 255, 150, 0); // Fade out to transparent
+    glColor4ub(255, 255, 150, 0);
     if (pointingRight)
     {
         glVertex2f(startX + length, startY + spread);
@@ -112,20 +114,18 @@ void drawHeadlight(float startX, float startY, float length, float spread, bool 
     glDisable(GL_BLEND);
 }
 
-// --------------------------------------------------------
-// Soft Radial Glow (For Streetlamps)
-// --------------------------------------------------------
 void CircleGlow(float xl, float yl, float r, GLubyte R, GLubyte G, GLubyte B)
 {
-    if (currentFade < 0.05f) return;
+    if (currentFade < 0.05f)
+        return;
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glBegin(GL_TRIANGLE_FAN);
 
-    glColor4ub(R, G, B, (GLubyte)(180 * currentFade)); // Bright center
+    glColor4ub(R, G, B, (GLubyte)(180 * currentFade));
     glVertex2f(xl, yl);
 
-    glColor4ub(R, G, B, 0); // Transparent outer edge
+    glColor4ub(R, G, B, 0);
     for (int i = 0; i <= 200; i++)
     {
         float angle = 2.0f * 3.1416f * float(i) / 200.0f;
@@ -135,18 +135,15 @@ void CircleGlow(float xl, float yl, float r, GLubyte R, GLubyte G, GLubyte B)
     glDisable(GL_BLEND);
 }
 
-// --------------------------------------------------------
-// Dynamic Sky Gradient
-// --------------------------------------------------------
 void drawSkyGradient()
 {
     float f = currentFade;
-    if (f < 0.0f) f = 0.0f;
-    if (f > 1.0f) f = 1.0f;
+    if (f < 0.0f)
+        f = 0.0f;
+    if (f > 1.0f)
+        f = 1.0f;
 
     glBegin(GL_QUADS);
-
-    // Top Color: Interpolate from Blue (Day) to Dark Twilight (Night)
     GLubyte topR = (GLubyte)(30 - (25 * f));
     GLubyte topG = (GLubyte)(144 - (139 * f));
     GLubyte topB = (GLubyte)(255 - (235 * f));
@@ -154,21 +151,19 @@ void drawSkyGradient()
     glVertex2f(-400, 400);
     glVertex2f(400, 400);
 
-    // Bottom Color: Interpolate from Light Blue (Day) to Deep Purple (Night)
     GLubyte botR = (GLubyte)(176 - (136 * f));
     GLubyte botG = (GLubyte)(224 - (194 * f));
     GLubyte botB = (GLubyte)(230 - (170 * f));
     glColor3ub(botR, botG, botB);
     glVertex2f(400, -100);
     glVertex2f(-400, -100);
-
     glEnd();
 }
 
-void renderText(float x, float y, const char* text)
+void renderText(float x, float y, const char *text)
 {
     glRasterPos2f(x, y);
-    for (const char* c = text; *c != '\0'; c++)
+    for (const char *c = text; *c != '\0'; c++)
     {
         glutBitmapCharacter(GLUT_BITMAP_HELVETICA_18, *c);
     }
@@ -203,72 +198,72 @@ void dimCircle(float xl, float yl, float r, GLubyte R, GLubyte G, GLubyte B)
 }
 
 // --------------------------------------------------------
-// The Pedestrian Animation
+// UPDATED: Multiple Pedestrians with unique Colors & Offset
 // --------------------------------------------------------
-void drawPedestrian(float x, float y)
+void drawPedestrian(float x, float y, GLubyte r, GLubyte g, GLubyte b, float leg_offset)
 {
     glPushMatrix();
     glTranslatef(x, y, 0.0f);
     // Head
     dimColor(240, 200, 160);
     glBegin(GL_POLYGON);
-    for(int i=0; i<20; i++)
+    for (int i = 0; i < 20; i++)
     {
-        float A = (i*2*3.1416f)/20;
-        glVertex2f(4*cos(A), 25+4*sin(A));
+        float A = (i * 2 * 3.1416f) / 20;
+        glVertex2f(4 * cos(A), 25 + 4 * sin(A));
     }
     glEnd();
-    // Body
-    dimColor(50, 50, 200);
+    // Body (Shirt Color)
+    dimColor(r, g, b);
     glBegin(GL_QUADS);
     glVertex2f(-3, 10);
     glVertex2f(3, 10);
     glVertex2f(3, 21);
     glVertex2f(-3, 21);
     glEnd();
-    // Legs (Animated)
+    // Legs (Animated with offset so they walk out of sync naturally)
     glLineWidth(3);
     glBegin(GL_LINES);
     dimColor(30, 30, 30);
     glVertex2f(0, 10);
-    glVertex2f(5*sin(ped_leg_angle), 0); // Leg 1
+    glVertex2f(5 * sin(ped_leg_angle + leg_offset), 0); // Leg 1
     glVertex2f(0, 10);
-    glVertex2f(5*sin(-ped_leg_angle), 0); // Leg 2
+    glVertex2f(5 * sin(-(ped_leg_angle + leg_offset)), 0); // Leg 2
     glEnd();
     glPopMatrix();
 }
 
-//aircraft
-void aircraft(float x,float y, float z)
+// aircraft
+void aircraft(float x, float y, float z)
 {
     glPushMatrix();
-    glTranslatef( x, y, 0.0f);
+    glTranslatef(x, y, 0.0f);
     glBegin(GL_POLYGON);
     dimColor(36, 62, 112);
-    glVertex2f(-525,260);
-    glVertex2f(-470,260);
-    glVertex2f(-457,265);
-    glVertex2f(-470,273);
-    glVertex2f(-520,273);
+    glVertex2f(-525, 260);
+    glVertex2f(-470, 260);
+    glVertex2f(-457, 265);
+    glVertex2f(-470, 273);
+    glVertex2f(-520, 273);
     glEnd();
 
     glBegin(GL_QUADS);
     dimColor(87, 123, 179);
-    glVertex2f(-510,273);
-    glVertex2f(-520,283);
-    glVertex2f(-510,283);
-    glVertex2f(-488,273);
-    glVertex2f(-485,263);
-    glVertex2f(-502,263);
-    glVertex2f(-518,248);
-    glVertex2f(-510,248);
-    glVertex2f(-537,285);
-    glVertex2f(-525,260);
-    glVertex2f(-520,273);
-    glVertex2f(-530,285);
+    glVertex2f(-510, 273);
+    glVertex2f(-520, 283);
+    glVertex2f(-510, 283);
+    glVertex2f(-488, 273);
+    glVertex2f(-485, 263);
+    glVertex2f(-502, 263);
+    glVertex2f(-518, 248);
+    glVertex2f(-510, 248);
+    glVertex2f(-537, 285);
+    glVertex2f(-525, 260);
+    glVertex2f(-520, 273);
+    glVertex2f(-530, 285);
     glEnd();
 
-    dimCircle(-485,268, 2.5, 240, 242, 162);
+    dimCircle(-485, 268, 2.5, 240, 242, 162);
     dimCircle(-492, 268, 2.5, 240, 242, 162);
     dimCircle(-500, 268, 2.5, 240, 242, 162);
     dimCircle(-508, 268, 2.5, 240, 242, 162);
@@ -276,9 +271,7 @@ void aircraft(float x,float y, float z)
     glPopMatrix();
 }
 
-// --------------------------------------------------------
 // Sky Objects (Scene 1)
-// --------------------------------------------------------
 void cloud1()
 {
     glPushMatrix();
@@ -341,19 +334,22 @@ void Sun()
 {
     float sx = -350.0f * cos(celestial_angle);
     float sy = 350.0f * sin(celestial_angle);
-    if(sy > -50.0f) Circle(sx, sy, 40, 255, 220, 0);
+    if (sy > -50.0f)
+        Circle(sx, sy, 40, 255, 220, 0);
 }
 
 void Moon()
 {
     float mx = -350.0f * cos(celestial_angle - 3.14159f);
     float my = 350.0f * sin(celestial_angle - 3.14159f);
-    if(my > -50.0f) Circle(mx, my, 35, 255, 255, 200);
+    if (my > -50.0f)
+        Circle(mx, my, 35, 255, 255, 200);
 }
 
 void stars()
 {
-    if (currentFade < 0.1f) return;
+    if (currentFade < 0.1f)
+        return;
 
     float timeVal = glutGet(GLUT_ELAPSED_TIME) * 0.003f;
     GLubyte s1 = (GLubyte)((sin(timeVal) + 1.0) * 127 * currentFade);
@@ -370,21 +366,21 @@ void stars()
     Circle(-340, 345, 1.5, s2, s2, s2);
 }
 
-// --------------------------------------------------------
 // Sky Objects (Scene 2)
-// --------------------------------------------------------
 void sun()
 {
     float sx = -350.0f * cos(celestial_angle);
     float sy = 350.0f * sin(celestial_angle);
-    if(sy > -50.0f) Circle(sx, sy, 20, 240, 210, 38);
+    if (sy > -50.0f)
+        Circle(sx, sy, 20, 240, 210, 38);
 }
 
 void moon()
 {
     float mx = -350.0f * cos(celestial_angle - 3.14159f);
     float my = 350.0f * sin(celestial_angle - 3.14159f);
-    if(my > -50.0f) Circle(mx, my, 20, 255, 255, 200);
+    if (my > -50.0f)
+        Circle(mx, my, 20, 255, 255, 200);
 }
 
 void cloud_1()
@@ -433,57 +429,55 @@ void cloud_5()
     glPopMatrix();
 }
 
-//mountain
 void mountain()
 {
     glLineWidth(7.5);
     glBegin(GL_POLYGON);
-    for(int i=0; i<200; i++)
+    for (int i = 0; i < 200; i++)
     {
         dimColor(85, 145, 45);
-        float A=(i*2*3.1416)/200;
-        glVertex2f((800 * cos(A))-200, (800 * sin(A))-600 );
+        float A = (i * 2 * 3.1416) / 200;
+        glVertex2f((800 * cos(A)) - 200, (800 * sin(A)) - 600);
     }
     glEnd();
 
     glBegin(GL_POLYGON);
-    for(int i=0; i<200; i++)
+    for (int i = 0; i < 200; i++)
     {
         dimColor(125, 195, 80);
-        float A=(i*2*3.1416)/200;
-        glVertex2f((700 * cos(A))+240, (700 * sin(A))-530 );
+        float A = (i * 2 * 3.1416) / 200;
+        glVertex2f((700 * cos(A)) + 240, (700 * sin(A)) - 530);
     }
     glEnd();
 }
 
-//background buildings
 void building1()
 {
     glBegin(GL_QUADS);
     dimColor(247, 240, 222);
-    glVertex2f(-130,220);
-    glVertex2f(-160,220);
-    glVertex2f(-160,140);
-    glVertex2f(-130,140);
+    glVertex2f(-130, 220);
+    glVertex2f(-160, 220);
+    glVertex2f(-160, 140);
+    glVertex2f(-130, 140);
     glEnd();
-
     glLineWidth(10);
     glBegin(GL_LINES);
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(110, 181, 163);
-
-    glVertex2f(-135,215);
-    glVertex2f(-155,215);
-    glVertex2f(-135,205);
-    glVertex2f(-155,205);
-    glVertex2f(-135,195);
-    glVertex2f(-155,195);
-    glVertex2f(-135,185);
-    glVertex2f(-155,185);
-    glVertex2f(-135,175);
-    glVertex2f(-155,175);
-    glVertex2f(-135,165);
-    glVertex2f(-155,165);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(110, 181, 163);
+    glVertex2f(-135, 215);
+    glVertex2f(-155, 215);
+    glVertex2f(-135, 205);
+    glVertex2f(-155, 205);
+    glVertex2f(-135, 195);
+    glVertex2f(-155, 195);
+    glVertex2f(-135, 185);
+    glVertex2f(-155, 185);
+    glVertex2f(-135, 175);
+    glVertex2f(-155, 175);
+    glVertex2f(-135, 165);
+    glVertex2f(-155, 165);
     glEnd();
 }
 
@@ -491,56 +485,55 @@ void building2()
 {
     glBegin(GL_QUADS);
     dimColor(247, 240, 222);
-    glVertex2f(-120,240);
-    glVertex2f(-120,140);
-    glVertex2f(-70,140);
-    glVertex2f(-70,240);
+    glVertex2f(-120, 240);
+    glVertex2f(-120, 140);
+    glVertex2f(-70, 140);
+    glVertex2f(-70, 240);
     glEnd();
-
     glBegin(GL_QUADS);
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(110, 181, 163);
-
-    glVertex2f(-105,235);
-    glVertex2f(-115,235);
-    glVertex2f(-115,225);
-    glVertex2f(-105,225);
-    glVertex2f(-85,235);
-    glVertex2f(-75,235);
-    glVertex2f(-75,225);
-    glVertex2f(-85,225);
-    glVertex2f(-105,220);
-    glVertex2f(-115,220);
-    glVertex2f(-115,210);
-    glVertex2f(-105,210);
-    glVertex2f(-85,220);
-    glVertex2f(-85,210);
-    glVertex2f(-75,210);
-    glVertex2f(-75,220);
-    glVertex2f(-115,200);
-    glVertex2f(-105,200);
-    glVertex2f(-105,190);
-    glVertex2f(-115,190);
-    glVertex2f(-85,200);
-    glVertex2f(-85,190);
-    glVertex2f(-75,190);
-    glVertex2f(-75,200);
-    glVertex2f(-115,185);
-    glVertex2f(-105,185);
-    glVertex2f(-105,175);
-    glVertex2f(-115,175);
-    glVertex2f(-85,185);
-    glVertex2f(-85,175);
-    glVertex2f(-75,175);
-    glVertex2f(-75,185);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(110, 181, 163);
+    glVertex2f(-105, 235);
+    glVertex2f(-115, 235);
+    glVertex2f(-115, 225);
+    glVertex2f(-105, 225);
+    glVertex2f(-85, 235);
+    glVertex2f(-75, 235);
+    glVertex2f(-75, 225);
+    glVertex2f(-85, 225);
+    glVertex2f(-105, 220);
+    glVertex2f(-115, 220);
+    glVertex2f(-115, 210);
+    glVertex2f(-105, 210);
+    glVertex2f(-85, 220);
+    glVertex2f(-85, 210);
+    glVertex2f(-75, 210);
+    glVertex2f(-75, 220);
+    glVertex2f(-115, 200);
+    glVertex2f(-105, 200);
+    glVertex2f(-105, 190);
+    glVertex2f(-115, 190);
+    glVertex2f(-85, 200);
+    glVertex2f(-85, 190);
+    glVertex2f(-75, 190);
+    glVertex2f(-75, 200);
+    glVertex2f(-115, 185);
+    glVertex2f(-105, 185);
+    glVertex2f(-105, 175);
+    glVertex2f(-115, 175);
+    glVertex2f(-85, 185);
+    glVertex2f(-85, 175);
+    glVertex2f(-75, 175);
+    glVertex2f(-75, 185);
     glEnd();
-
     glBegin(GL_QUADS);
     dimColor(200, 100, 100);
-    glVertex2f(-100,235);
-    glVertex2f(-90,235);
-    glVertex2f(-90,140);
-    glVertex2f(-100,140);
+    glVertex2f(-100, 235);
+    glVertex2f(-90, 235);
+    glVertex2f(-90, 140);
+    glVertex2f(-100, 140);
     glEnd();
 }
 
@@ -548,29 +541,29 @@ void building3()
 {
     glBegin(GL_QUADS);
     dimColor(247, 240, 222);
-    glVertex2f(-70,140);
-    glVertex2f(-70,220);
-    glVertex2f(0,220);
-    glVertex2f(0,140);
+    glVertex2f(-70, 140);
+    glVertex2f(-70, 220);
+    glVertex2f(0, 220);
+    glVertex2f(0, 140);
     glEnd();
-
     glLineWidth(15);
     glBegin(GL_LINES);
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(110, 181, 163);
-
-    glVertex2f(-55,200);
-    glVertex2f(-55,215);
-    glVertex2f(-35,215);
-    glVertex2f(-35,200);
-    glVertex2f(-15,215);
-    glVertex2f(-15,200);
-    glVertex2f(-55,190);
-    glVertex2f(-55,175);
-    glVertex2f(-35,190);
-    glVertex2f(-35,175);
-    glVertex2f(-15,190);
-    glVertex2f(-15,175);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(110, 181, 163);
+    glVertex2f(-55, 200);
+    glVertex2f(-55, 215);
+    glVertex2f(-35, 215);
+    glVertex2f(-35, 200);
+    glVertex2f(-15, 215);
+    glVertex2f(-15, 200);
+    glVertex2f(-55, 190);
+    glVertex2f(-55, 175);
+    glVertex2f(-35, 190);
+    glVertex2f(-35, 175);
+    glVertex2f(-15, 190);
+    glVertex2f(-15, 175);
     glEnd();
 }
 
@@ -578,24 +571,25 @@ void building4()
 {
     glBegin(GL_QUADS);
     dimColor(247, 240, 222);
-    glVertex2f(60,240);
-    glVertex2f(120,240);
-    glVertex2f(120,140);
-    glVertex2f(60,140);
+    glVertex2f(60, 240);
+    glVertex2f(120, 240);
+    glVertex2f(120, 140);
+    glVertex2f(60, 140);
     glEnd();
-
     glLineWidth(15);
     glBegin(GL_LINES);
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(110, 181, 163);
-    glVertex2f(70,230);
-    glVertex2f(110,230);
-    glVertex2f(70,210);
-    glVertex2f(110,210);
-    glVertex2f(70,190);
-    glVertex2f(110,190);
-    glVertex2f(70,170);
-    glVertex2f(110,170);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(110, 181, 163);
+    glVertex2f(70, 230);
+    glVertex2f(110, 230);
+    glVertex2f(70, 210);
+    glVertex2f(110, 210);
+    glVertex2f(70, 190);
+    glVertex2f(110, 190);
+    glVertex2f(70, 170);
+    glVertex2f(110, 170);
     glEnd();
 }
 
@@ -603,63 +597,59 @@ void building5()
 {
     glBegin(GL_QUADS);
     dimColor(247, 240, 222);
-    glVertex2f(130,220);
-    glVertex2f(180,220);
-    glVertex2f(180,140);
-    glVertex2f(130,140);
+    glVertex2f(130, 220);
+    glVertex2f(180, 220);
+    glVertex2f(180, 140);
+    glVertex2f(130, 140);
     glEnd();
-
     glLineWidth(20);
     glBegin(GL_LINES);
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(110, 181, 163);
-
-    glVertex2f(140,205);
-    glVertex2f(150,205);
-    glVertex2f(140,185);
-    glVertex2f(150,185);
-    glVertex2f(140,165);
-    glVertex2f(150,165);
-    glVertex2f(170,205);
-    glVertex2f(160,205);
-    glVertex2f(160,185);
-    glVertex2f(170,185);
-    glVertex2f(170,165);
-    glVertex2f(160,165);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(110, 181, 163);
+    glVertex2f(140, 205);
+    glVertex2f(150, 205);
+    glVertex2f(140, 185);
+    glVertex2f(150, 185);
+    glVertex2f(140, 165);
+    glVertex2f(150, 165);
+    glVertex2f(170, 205);
+    glVertex2f(160, 205);
+    glVertex2f(160, 185);
+    glVertex2f(170, 185);
+    glVertex2f(170, 165);
+    glVertex2f(160, 165);
     glEnd();
 }
 
-//station buildings
 void St_Building_1()
 {
     glBegin(GL_QUADS);
     dimColor(242, 228, 184);
-    glVertex2f(-55,200);
-    glVertex2f(55,200);
-    glVertex2f(55,110);
-    glVertex2f(-55,110);
+    glVertex2f(-55, 200);
+    glVertex2f(55, 200);
+    glVertex2f(55, 110);
+    glVertex2f(-55, 110);
     glEnd();
-
     glBegin(GL_TRIANGLES);
     dimColor(242, 228, 184);
-    glVertex2f(60,200);
-    glVertex2f(-60,200);
-    glVertex2f(0,245);
+    glVertex2f(60, 200);
+    glVertex2f(-60, 200);
+    glVertex2f(0, 245);
     glEnd();
-
     glLineWidth(10);
     glBegin(GL_LINES);
     dimColor(130, 75, 1);
-    glVertex2f(60,200);
-    glVertex2f(-60,200);
+    glVertex2f(60, 200);
+    glVertex2f(-60, 200);
     glEnd();
-
     glLineWidth(15);
     glBegin(GL_LINES);
-    glVertex2f(0,245);
-    glVertex2f(60,200);
-    glVertex2f(0,245);
-    glVertex2f(-60,200);
+    glVertex2f(0, 245);
+    glVertex2f(60, 200);
+    glVertex2f(0, 245);
+    glVertex2f(-60, 200);
     glEnd();
 }
 
@@ -667,24 +657,22 @@ void St_Building_2()
 {
     glBegin(GL_QUADS);
     dimColor(242, 228, 184);
-    glVertex2f(98,160);
-    glVertex2f(98,110);
-    glVertex2f(-98,110);
-    glVertex2f(-98,160);
-
+    glVertex2f(98, 160);
+    glVertex2f(98, 110);
+    glVertex2f(-98, 110);
+    glVertex2f(-98, 160);
     dimColor(130, 75, 1);
-    glVertex2f(110,160);
-    glVertex2f(-110,160);
-    glVertex2f(-100,195);
-    glVertex2f(100,195);
+    glVertex2f(110, 160);
+    glVertex2f(-110, 160);
+    glVertex2f(-100, 195);
+    glVertex2f(100, 195);
     glEnd();
 
-    // ---- REAL TIME CLOCK ----
     dimCircle(0, 220, 13, 240, 240, 240);
     dimCircle(0, 220, 15, 130, 75, 1);
 
     time_t t = time(0);
-    struct tm * now = localtime(&t);
+    struct tm *now = localtime(&t);
     float sec_angle = now->tm_sec * 6.0f;
     float min_angle = now->tm_min * 6.0f + (now->tm_sec / 10.0f);
     float hour_angle = (now->tm_hour % 12) * 30.0f + (now->tm_min / 2.0f);
@@ -699,7 +687,6 @@ void St_Building_2()
     glVertex2f(0, 6);
     glEnd();
     glPopMatrix();
-
     glPushMatrix();
     glTranslatef(0, 220, 0);
     glRotatef(-min_angle, 0, 0, 1);
@@ -710,7 +697,6 @@ void St_Building_2()
     glVertex2f(0, 9);
     glEnd();
     glPopMatrix();
-
     glPushMatrix();
     glTranslatef(0, 220, 0);
     glRotatef(-sec_angle, 0, 0, 1);
@@ -724,84 +710,76 @@ void St_Building_2()
 
     glBegin(GL_QUADS);
     dimColor(242, 228, 184);
-    glVertex2f(-55,185);
-    glVertex2f(-55,170);
-    glVertex2f(55,170);
-    glVertex2f(55,185);
+    glVertex2f(-55, 185);
+    glVertex2f(-55, 170);
+    glVertex2f(55, 170);
+    glVertex2f(55, 185);
     glEnd();
-
     glBegin(GL_QUADS);
     dimColor(130, 75, 1);
-    glVertex2f(-20,110);
-    glVertex2f(20,110);
-    glVertex2f(20,140);
-    glVertex2f(-20,140);
+    glVertex2f(-20, 110);
+    glVertex2f(20, 110);
+    glVertex2f(20, 140);
+    glVertex2f(-20, 140);
     glEnd();
-
-    dimCircle(0, 140, 20,130, 75, 1);
+    dimCircle(0, 140, 20, 130, 75, 1);
 }
 
 void St_Building_3()
 {
     glBegin(GL_QUADS);
     dimColor(242, 228, 184);
-    glVertex2f(110,155);
-    glVertex2f(110,110);
-    glVertex2f(190,110);
-    glVertex2f(190,155);
-
+    glVertex2f(110, 155);
+    glVertex2f(110, 110);
+    glVertex2f(190, 110);
+    glVertex2f(190, 155);
     dimColor(130, 75, 1);
-    glVertex2f(100,155);
-    glVertex2f(110,185);
-    glVertex2f(190,185);
-    glVertex2f(200,155);
-
+    glVertex2f(100, 155);
+    glVertex2f(110, 185);
+    glVertex2f(190, 185);
+    glVertex2f(200, 155);
     dimColor(130, 75, 1);
-    glVertex2f(138,140);
-    glVertex2f(162,140);
-    glVertex2f(162,110);
-    glVertex2f(138,110);
+    glVertex2f(138, 140);
+    glVertex2f(162, 140);
+    glVertex2f(162, 110);
+    glVertex2f(138, 110);
     glEnd();
-    dimCircle(150, 140, 12,130, 75, 1);
+    dimCircle(150, 140, 12, 130, 75, 1);
 }
 
 void St_Building_4()
 {
     glBegin(GL_QUADS);
     dimColor(242, 228, 184);
-    glVertex2f(-205,110);
-    glVertex2f(-205,155);
-    glVertex2f(-120,155);
-    glVertex2f(-120,110);
-
+    glVertex2f(-205, 110);
+    glVertex2f(-205, 155);
+    glVertex2f(-120, 155);
+    glVertex2f(-120, 110);
     dimColor(130, 75, 1);
-    glVertex2f(-215,155);
-    glVertex2f(-110,155);
-    glVertex2f(-125,185);
-    glVertex2f(-200,185);
-
+    glVertex2f(-215, 155);
+    glVertex2f(-110, 155);
+    glVertex2f(-125, 185);
+    glVertex2f(-200, 185);
     dimColor(130, 75, 1);
-    glVertex2f(-175,140);
-    glVertex2f(-175,110);
-    glVertex2f(-150,110);
-    glVertex2f(-150,140);
+    glVertex2f(-175, 140);
+    glVertex2f(-175, 110);
+    glVertex2f(-150, 110);
+    glVertex2f(-150, 140);
     glEnd();
-    dimCircle(-162.5, 140, 12,130, 75, 1);
+    dimCircle(-162.5, 140, 12, 130, 75, 1);
 }
 
-// ORIGINAL TREES RESTORED
 void tree1()
 {
     glLineWidth(15);
     glBegin(GL_LINES);
     dimColor(103, 40, 31);
-    glVertex2f(-300,220);
-    glVertex2f(-300,100);
+    glVertex2f(-300, 220);
+    glVertex2f(-300, 100);
     glEnd();
-
-    dimCircle(-300, 225, 40,76, 128, 1);
-    dimCircle(-320, 200, 35,88, 144, 19);
-    dimCircle(-275, 200, 35,88, 144, 19);
+    dimCircle(-300, 225, 40, 76, 128, 1);
+    dimCircle(-320, 200, 35, 88, 144, 19);
+    dimCircle(-275, 200, 35, 88, 144, 19);
 }
 
 void tree2()
@@ -809,17 +787,15 @@ void tree2()
     glLineWidth(15);
     glBegin(GL_LINES);
     dimColor(103, 40, 31);
-    glVertex2f(320,220);
-    glVertex2f(320,100);
+    glVertex2f(320, 220);
+    glVertex2f(320, 100);
     glEnd();
-
-    dimCircle(320, 240, 40,76, 128, 1);
-    dimCircle(350, 210, 35,88, 144, 19);
-    dimCircle(300, 210, 35,88, 144, 19);
+    dimCircle(320, 240, 40, 76, 128, 1);
+    dimCircle(350, 210, 35, 88, 144, 19);
+    dimCircle(300, 210, 35, 88, 144, 19);
 }
 
-//wheel
-void Wheel_Structure(float xl2, float yl2, float r1,float L,GLubyte R,GLubyte G,GLubyte B,float WheelAngle)
+void Wheel_Structure(float xl2, float yl2, float r1, float L, GLubyte R, GLubyte G, GLubyte B, float WheelAngle)
 {
     glPushMatrix();
     glTranslatef(xl2, yl2, 0.0f);
@@ -832,7 +808,6 @@ void Wheel_Structure(float xl2, float yl2, float r1,float L,GLubyte R,GLubyte G,
         glVertex2f(r1 * cos(A), r1 * sin(A));
     }
     glEnd();
-
     glLineWidth(2.5f);
     dimColor(255, 255, 255);
     glBegin(GL_LINES);
@@ -840,57 +815,57 @@ void Wheel_Structure(float xl2, float yl2, float r1,float L,GLubyte R,GLubyte G,
     {
         float A = (i * 2 * 3.1416f) / 6;
         glVertex2f(0, 0);
-        glVertex2f(r1 * cos(A)*L, r1 * sin(A)*L);
+        glVertex2f(r1 * cos(A) * L, r1 * sin(A) * L);
     }
     glEnd();
     glPopMatrix();
 }
 
-void Train(float trainX,float trainY,float wheeltAngle)
+void Train(float trainX, float trainY, float wheeltAngle)
 {
     glPushMatrix();
     glTranslatef(trainX, trainY, 0.0f);
 
     glBegin(GL_QUADS);
     dimColor(168, 35, 24);
-    glVertex2f(420,155);
-    glVertex2f(420,110);
-    glVertex2f(460,110);
-    glVertex2f(460,155);
-    glVertex2f(420,140);
-    glVertex2f(395,140);
-    glVertex2f(395,110);
-    glVertex2f(420,110);
-    glVertex2f(360,115);
-    glVertex2f(360,135);
-    glVertex2f(390,135);
-    glVertex2f(390,115);
+    glVertex2f(420, 155);
+    glVertex2f(420, 110);
+    glVertex2f(460, 110);
+    glVertex2f(460, 155);
+    glVertex2f(420, 140);
+    glVertex2f(395, 140);
+    glVertex2f(395, 110);
+    glVertex2f(420, 110);
+    glVertex2f(360, 115);
+    glVertex2f(360, 135);
+    glVertex2f(390, 135);
+    glVertex2f(390, 115);
 
     dimColor(79, 2, 0);
-    glVertex2f(420,130);
-    glVertex2f(420,105);
-    glVertex2f(460,105);
-    glVertex2f(460,130);
+    glVertex2f(420, 130);
+    glVertex2f(420, 105);
+    glVertex2f(460, 105);
+    glVertex2f(460, 130);
 
     dimColor(51, 24, 23);
-    glVertex2f(390,135);
-    glVertex2f(390,115);
-    glVertex2f(395,110);
-    glVertex2f(395,140);
+    glVertex2f(390, 135);
+    glVertex2f(390, 115);
+    glVertex2f(395, 110);
+    glVertex2f(395, 140);
 
     dimColor(168, 35, 24);
-    glVertex2f(475,150);
-    glVertex2f(610,150);
-    glVertex2f(610,105);
-    glVertex2f(475,105);
-    glVertex2f(620,150);
-    glVertex2f(755,150);
-    glVertex2f(755,105);
-    glVertex2f(620,105);
-    glVertex2f(765,150);
-    glVertex2f(900,150);
-    glVertex2f(900,105);
-    glVertex2f(765,105);
+    glVertex2f(475, 150);
+    glVertex2f(610, 150);
+    glVertex2f(610, 105);
+    glVertex2f(475, 105);
+    glVertex2f(620, 150);
+    glVertex2f(755, 150);
+    glVertex2f(755, 105);
+    glVertex2f(620, 105);
+    glVertex2f(765, 150);
+    glVertex2f(900, 150);
+    glVertex2f(900, 105);
+    glVertex2f(765, 105);
     glEnd();
 
     drawHeadlight(360, 125, 250, 60, false);
@@ -898,85 +873,87 @@ void Train(float trainX,float trainY,float wheeltAngle)
     glLineWidth(6.0f);
     glBegin(GL_LINES);
     dimColor(51, 24, 23);
-    glVertex2f(417,158);
-    glVertex2f(463,158);
-    glVertex2f(360,115);
-    glVertex2f(360,135);
+    glVertex2f(417, 158);
+    glVertex2f(463, 158);
+    glVertex2f(360, 115);
+    glVertex2f(360, 135);
     glEnd();
 
     glLineWidth(15);
     glBegin(GL_LINES);
-    glVertex2f(375,135);
-    glVertex2f(375,155);
-    glVertex2f(405,140);
-    glVertex2f(405,167);
+    glVertex2f(375, 135);
+    glVertex2f(375, 155);
+    glVertex2f(405, 140);
+    glVertex2f(405, 167);
     glEnd();
 
     glLineWidth(20);
     glBegin(GL_LINES);
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(84, 175, 227); // Windows
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(84, 175, 227); // Windows
 
-    glVertex2f(433,130);
-    glVertex2f(433,150);
-    glVertex2f(450,130);
-    glVertex2f(450,150);
-    glVertex2f(504,138);
-    glVertex2f(504,125);
-    glVertex2f(520,138);
-    glVertex2f(520,125);
-    glVertex2f(536,138);
-    glVertex2f(536,125);
-    glVertex2f(552,138);
-    glVertex2f(552,125);
-    glVertex2f(568,138);
-    glVertex2f(568,125);
-    glVertex2f(584,138);
-    glVertex2f(584,125);
-    glVertex2f(652,138);
-    glVertex2f(652,125);
-    glVertex2f(668,138);
-    glVertex2f(668,125);
-    glVertex2f(684,138);
-    glVertex2f(684,125);
-    glVertex2f(700,138);
-    glVertex2f(700,125);
-    glVertex2f(716,138);
-    glVertex2f(716,125);
-    glVertex2f(732,138);
-    glVertex2f(732,125);
-    glVertex2f(794,138);
-    glVertex2f(794,125);
-    glVertex2f(810,138);
-    glVertex2f(810,125);
-    glVertex2f(826,138);
-    glVertex2f(826,125);
-    glVertex2f(842,138);
-    glVertex2f(842,125);
-    glVertex2f(858,138);
-    glVertex2f(858,125);
-    glVertex2f(874,138);
-    glVertex2f(874,125);
+    glVertex2f(433, 130);
+    glVertex2f(433, 150);
+    glVertex2f(450, 130);
+    glVertex2f(450, 150);
+    glVertex2f(504, 138);
+    glVertex2f(504, 125);
+    glVertex2f(520, 138);
+    glVertex2f(520, 125);
+    glVertex2f(536, 138);
+    glVertex2f(536, 125);
+    glVertex2f(552, 138);
+    glVertex2f(552, 125);
+    glVertex2f(568, 138);
+    glVertex2f(568, 125);
+    glVertex2f(584, 138);
+    glVertex2f(584, 125);
+    glVertex2f(652, 138);
+    glVertex2f(652, 125);
+    glVertex2f(668, 138);
+    glVertex2f(668, 125);
+    glVertex2f(684, 138);
+    glVertex2f(684, 125);
+    glVertex2f(700, 138);
+    glVertex2f(700, 125);
+    glVertex2f(716, 138);
+    glVertex2f(716, 125);
+    glVertex2f(732, 138);
+    glVertex2f(732, 125);
+    glVertex2f(794, 138);
+    glVertex2f(794, 125);
+    glVertex2f(810, 138);
+    glVertex2f(810, 125);
+    glVertex2f(826, 138);
+    glVertex2f(826, 125);
+    glVertex2f(842, 138);
+    glVertex2f(842, 125);
+    glVertex2f(858, 138);
+    glVertex2f(858, 125);
+    glVertex2f(874, 138);
+    glVertex2f(874, 125);
     glEnd();
 
     glLineWidth(15);
     glBegin(GL_LINES);
     dimColor(51, 24, 23);
-    glVertex2f(420,105);
-    glVertex2f(900,105);
+    glVertex2f(420, 105);
+    glVertex2f(900, 105);
     glEnd();
 
-    Wheel_Structure(454,105,10,0.8,0,0,0,wheeltAngle);
-    Wheel_Structure(425,105,10,0.8,0,0,0,wheeltAngle);
-    Wheel_Structure(495,105,10,0.8,0,0,0,wheeltAngle);
-    Wheel_Structure(593,105,10,0.8,0,0,0,wheeltAngle);
-    Wheel_Structure(546,105,10,0.8,0,0,0,wheeltAngle);
-    Wheel_Structure(692,105,10,0.8,0,0,0,wheeltAngle);
-    Wheel_Structure(644,105,10,0.8,0,0,0,wheeltAngle);
-    Wheel_Structure(740,105,10,0.8,0,0,0,wheeltAngle);
-    Wheel_Structure(834,105,10,0.8,0,0,0,wheeltAngle);
-    Wheel_Structure(786,105,10,0.8,0,0,0,wheeltAngle);
-    Wheel_Structure(884,105,10,0.8,0,0,0,wheeltAngle);
+    Wheel_Structure(454, 105, 10, 0.8, 0, 0, 0, wheeltAngle);
+    Wheel_Structure(425, 105, 10, 0.8, 0, 0, 0, wheeltAngle);
+    Wheel_Structure(495, 105, 10, 0.8, 0, 0, 0, wheeltAngle);
+    Wheel_Structure(593, 105, 10, 0.8, 0, 0, 0, wheeltAngle);
+    Wheel_Structure(546, 105, 10, 0.8, 0, 0, 0, wheeltAngle);
+    Wheel_Structure(692, 105, 10, 0.8, 0, 0, 0, wheeltAngle);
+    Wheel_Structure(644, 105, 10, 0.8, 0, 0, 0, wheeltAngle);
+    Wheel_Structure(740, 105, 10, 0.8, 0, 0, 0, wheeltAngle);
+    Wheel_Structure(834, 105, 10, 0.8, 0, 0, 0, wheeltAngle);
+    Wheel_Structure(786, 105, 10, 0.8, 0, 0, 0, wheeltAngle);
+    Wheel_Structure(884, 105, 10, 0.8, 0, 0, 0, wheeltAngle);
     glPopMatrix();
 }
 
@@ -984,78 +961,78 @@ void trainLine()
 {
     glBegin(GL_QUADS);
     dimColor(186, 161, 97);
-    glVertex2f(-350,110);
-    glVertex2f(-350,95);
-    glVertex2f(350,95);
-    glVertex2f(350,110);
+    glVertex2f(-350, 110);
+    glVertex2f(-350, 95);
+    glVertex2f(350, 95);
+    glVertex2f(350, 110);
     glEnd();
 
     glLineWidth(10);
     glBegin(GL_LINES);
-    dimColor(79,62,15);
-    glVertex2f(-300,95);
-    glVertex2f(350,95);
-    glVertex2f(-350,110);
-    glVertex2f(350,110);
+    dimColor(79, 62, 15);
+    glVertex2f(-300, 95);
+    glVertex2f(350, 95);
+    glVertex2f(-350, 110);
+    glVertex2f(350, 110);
 
-    for(int i=-320; i<=340; i+=20)
+    for (int i = -320; i <= 340; i += 20)
     {
-        glVertex2f(i,95);
-        glVertex2f(i+20,110);
+        glVertex2f(i, 95);
+        glVertex2f(i + 20, 110);
     }
     glEnd();
 }
 
 void Grass()
 {
-    dimCircle(-89, 100, 11,76, 128, 1);
-    dimCircle(-108, 102, 14,88, 144, 19);
-    dimCircle(-127, 100, 12,88, 144, 19);
-    dimCircle(-173, 106, 15,76, 128, 1);
-    dimCircle(-155, 100, 18,88, 144, 19);
-    dimCircle(-191, 100, 10,88, 144, 19);
-    dimCircle(57, 104, 16,76, 128, 1);
-    dimCircle(112, 101,20,88, 144, 19);
-    dimCircle(176, 102, 12,88, 144, 19);
-    dimCircle(141, 100, 15,76, 128, 1);
-    dimCircle(83, 101,15,88, 144, 19);
-    dimCircle(165, 94, 15,88, 144, 19);
-    dimCircle(36, 101,11,76, 128, 1);
-    dimCircle(260, 100,12,88, 144, 19);
-    dimCircle(278, 103,14,88, 144, 19);
-    dimCircle(294, 98,10,76, 128, 1);
-    dimCircle(340, 100,15,88, 144, 19);
-    dimCircle(321, 96,12,88, 144, 19);
-    dimCircle(-340, 99,18,76, 128, 1);
-    dimCircle(-315, 97,12,88, 144, 19);
-    dimCircle(-265, 102,14,88, 144, 19);
-    dimCircle(-294, 96,17,76, 128, 1);
-    dimCircle(-250, 16,17,76, 128, 1);
+    dimCircle(-89, 100, 11, 76, 128, 1);
+    dimCircle(-108, 102, 14, 88, 144, 19);
+    dimCircle(-127, 100, 12, 88, 144, 19);
+    dimCircle(-173, 106, 15, 76, 128, 1);
+    dimCircle(-155, 100, 18, 88, 144, 19);
+    dimCircle(-191, 100, 10, 88, 144, 19);
+    dimCircle(57, 104, 16, 76, 128, 1);
+    dimCircle(112, 101, 20, 88, 144, 19);
+    dimCircle(176, 102, 12, 88, 144, 19);
+    dimCircle(141, 100, 15, 76, 128, 1);
+    dimCircle(83, 101, 15, 88, 144, 19);
+    dimCircle(165, 94, 15, 88, 144, 19);
+    dimCircle(36, 101, 11, 76, 128, 1);
+    dimCircle(260, 100, 12, 88, 144, 19);
+    dimCircle(278, 103, 14, 88, 144, 19);
+    dimCircle(294, 98, 10, 76, 128, 1);
+    dimCircle(340, 100, 15, 88, 144, 19);
+    dimCircle(321, 96, 12, 88, 144, 19);
+    dimCircle(-340, 99, 18, 76, 128, 1);
+    dimCircle(-315, 97, 12, 88, 144, 19);
+    dimCircle(-265, 102, 14, 88, 144, 19);
+    dimCircle(-294, 96, 17, 76, 128, 1);
+    dimCircle(-250, 16, 17, 76, 128, 1);
 }
 
 void ground()
 {
     glBegin(GL_QUADS);
     dimColor(164, 191, 50);
-    glVertex2f(-350,0);
-    glVertex2f(350,0);
+    glVertex2f(-350, 0);
+    glVertex2f(350, 0);
     dimColor(215, 226, 98);
-    glVertex2f(350,95);
-    glVertex2f(-350,95);
-    dimColor(194,189, 188);
-    glVertex2f(-75,95);
-    glVertex2f(75,95);
-    glVertex2f(150,0);
-    glVertex2f(-150,0);
+    glVertex2f(350, 95);
+    glVertex2f(-350, 95);
+    dimColor(194, 189, 188);
+    glVertex2f(-75, 95);
+    glVertex2f(75, 95);
+    glVertex2f(150, 0);
+    glVertex2f(-150, 0);
     glEnd();
 
     glLineWidth(10);
     glBegin(GL_LINES);
     dimColor(120, 66, 4);
-    glVertex2f(-75,95);
-    glVertex2f(-150,0);
-    glVertex2f(75,95);
-    glVertex2f(150,0);
+    glVertex2f(-75, 95);
+    glVertex2f(-150, 0);
+    glVertex2f(75, 95);
+    glVertex2f(150, 0);
     glEnd();
 }
 
@@ -1064,32 +1041,32 @@ void renderStationLamp(float x)
     glLineWidth(7);
     glBegin(GL_LINES);
     dimColor(54, 11, 0);
-    glVertex2f(x,25);
-    glVertex2f(x,130);
-    glVertex2f(x-5,25);
-    glVertex2f(x+5,25);
-    glVertex2f(x,125);
-    glVertex2f(x+15,125);
-    glVertex2f(x+15,120);
-    glVertex2f(x+15,130);
+    glVertex2f(x, 25);
+    glVertex2f(x, 130);
+    glVertex2f(x - 5, 25);
+    glVertex2f(x + 5, 25);
+    glVertex2f(x, 125);
+    glVertex2f(x + 15, 125);
+    glVertex2f(x + 15, 120);
+    glVertex2f(x + 15, 130);
     glEnd();
 
-    CircleGlow(x+15, 115, 60, 255, 255, 150);
+    CircleGlow(x + 15, 115, 60, 255, 255, 150);
     if (currentFade > 0.05f)
     {
-        Circle(x+15, 115, 8, 255, 255, 150);
+        Circle(x + 15, 115, 8, 255, 255, 150);
     }
     else
     {
-        dimCircle(x+15, 115, 5, 255, 245, 244);
+        dimCircle(x + 15, 115, 5, 255, 245, 244);
     }
 
     glBegin(GL_QUADS);
     dimColor(84, 91, 112);
-    glVertex2f(x+10,120);
-    glVertex2f(x+20,120);
-    glVertex2f(x+25,115);
-    glVertex2f(x+5,115);
+    glVertex2f(x + 10, 120);
+    glVertex2f(x + 20, 120);
+    glVertex2f(x + 25, 115);
+    glVertex2f(x + 5, 115);
     glEnd();
 }
 
@@ -1098,43 +1075,42 @@ void renderStationLampLeft(float x)
     glLineWidth(7);
     glBegin(GL_LINES);
     dimColor(54, 11, 0);
-    glVertex2f(x,75);
-    glVertex2f(x,160);
-    glVertex2f(x+5,75);
-    glVertex2f(x-5,75);
-    glVertex2f(x+15,155);
-    glVertex2f(x,155);
-    glVertex2f(x+15,160);
-    glVertex2f(x+15,150);
+    glVertex2f(x, 75);
+    glVertex2f(x, 160);
+    glVertex2f(x + 5, 75);
+    glVertex2f(x - 5, 75);
+    glVertex2f(x + 15, 155);
+    glVertex2f(x, 155);
+    glVertex2f(x + 15, 160);
+    glVertex2f(x + 15, 150);
     glEnd();
 
-    CircleGlow(x+15, 145, 60, 255, 255, 150);
+    CircleGlow(x + 15, 145, 60, 255, 255, 150);
     if (currentFade > 0.05f)
     {
-        Circle(x+15, 145, 8, 255, 255, 150);
+        Circle(x + 15, 145, 8, 255, 255, 150);
     }
     else
     {
-        dimCircle(x+15, 145, 5, 255, 245, 244);
+        dimCircle(x + 15, 145, 5, 255, 245, 244);
     }
 
     glBegin(GL_QUADS);
     dimColor(84, 91, 112);
-    glVertex2f(x+20,150);
-    glVertex2f(x+10,150);
-    glVertex2f(x+5,145);
-    glVertex2f(x+25,145);
+    glVertex2f(x + 20, 150);
+    glVertex2f(x + 10, 150);
+    glVertex2f(x + 5, 145);
+    glVertex2f(x + 25, 145);
     glEnd();
 }
 
-// Scene 2 specific
 void renderCityLamp(float x)
 {
     glLineWidth(7.5);
     dimColor(71, 53, 49);
     glBegin(GL_LINES);
-    glVertex2f(x,180);
-    glVertex2f(x,250);
+    glVertex2f(x, 180);
+    glVertex2f(x, 250);
     glEnd();
 
     CircleGlow(x, 250, 70, 255, 255, 150);
@@ -1148,24 +1124,22 @@ void renderCityLamp(float x)
     }
 }
 
-// ORIGINAL TREES RESTORED FOR SCENE 2
 void Tree1()
 {
     glLineWidth(10.5f);
     glBegin(GL_LINES);
     dimColor(117, 68, 55);
-    glVertex2f(320,220);
-    glVertex2f(320,260);
+    glVertex2f(320, 220);
+    glVertex2f(320, 260);
     glEnd();
 
-    dimCircle(320,290,22,30, 150, 70);
-    dimCircle(305,250,20,30, 150, 70);
-    dimCircle(335,250,20,30, 150, 70);
-    dimCircle(310,270,22,39, 171, 82);
-    dimCircle(330,270,22,39, 171, 82);
+    dimCircle(320, 290, 22, 30, 150, 70);
+    dimCircle(305, 250, 20, 30, 150, 70);
+    dimCircle(335, 250, 20, 30, 150, 70);
+    dimCircle(310, 270, 22, 39, 171, 82);
+    dimCircle(330, 270, 22, 39, 171, 82);
 }
 
-// Scene 2 Backgrounds
 void Building_1()
 {
     glBegin(GL_QUADS);
@@ -1175,8 +1149,10 @@ void Building_1()
     glVertex2f(-260, 280);
     glVertex2f(-260, 200);
 
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(121, 155, 252);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(121, 155, 252);
     glVertex2f(-310, 270);
     glVertex2f(-305, 270);
     glVertex2f(-305, 260);
@@ -1225,8 +1201,10 @@ void Building_2()
     glVertex2f(-170, 200);
     glVertex2f(-260, 200);
 
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(171, 194, 204);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(171, 194, 204);
     glVertex2f(-250, 290);
     glVertex2f(-245, 290);
     glVertex2f(-245, 270);
@@ -1235,8 +1213,10 @@ void Building_2()
     glVertex2f(-245, 250);
     glVertex2f(-245, 230);
     glVertex2f(-250, 230);
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(121, 155, 252);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(121, 155, 252);
 
     glVertex2f(-235, 290);
     glVertex2f(-230, 290);
@@ -1247,8 +1227,10 @@ void Building_2()
     glVertex2f(-230, 230);
     glVertex2f(-235, 230);
 
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(171, 194, 204);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(171, 194, 204);
 
     glVertex2f(-220, 290);
     glVertex2f(-215, 290);
@@ -1259,8 +1241,10 @@ void Building_2()
     glVertex2f(-215, 230);
     glVertex2f(-220, 230);
 
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(121, 155, 252);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(121, 155, 252);
 
     glVertex2f(-200, 290);
     glVertex2f(-185, 290);
@@ -1278,22 +1262,28 @@ void Building_3()
     glVertex2f(-100, 280);
     glVertex2f(-100, 200);
 
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(121, 155, 252);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(121, 155, 252);
     glVertex2f(-150, 265);
     glVertex2f(-145, 265);
     glVertex2f(-145, 255);
     glVertex2f(-150, 255);
 
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(171, 194, 204);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(171, 194, 204);
     glVertex2f(-150, 245);
     glVertex2f(-145, 245);
     glVertex2f(-145, 235);
     glVertex2f(-150, 235);
 
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(121, 155, 252);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(121, 155, 252);
     glVertex2f(-150, 225);
     glVertex2f(-145, 225);
     glVertex2f(-145, 215);
@@ -1303,15 +1293,19 @@ void Building_3()
     glVertex2f(-110, 255);
     glVertex2f(-115, 255);
 
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(171, 194, 204);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(171, 194, 204);
     glVertex2f(-115, 245);
     glVertex2f(-110, 245);
     glVertex2f(-110, 235);
     glVertex2f(-115, 235);
 
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(121, 155, 252);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(121, 155, 252);
     glVertex2f(-115, 225);
     glVertex2f(-110, 225);
     glVertex2f(-110, 215);
@@ -1328,8 +1322,10 @@ void Building_4()
     glVertex2f(-20, 310);
     glVertex2f(-20, 200);
 
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(121, 155, 252);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(121, 155, 252);
     glVertex2f(-92, 290);
     glVertex2f(-86, 290);
     glVertex2f(-86, 282);
@@ -1355,8 +1351,10 @@ void Building_4()
     glVertex2f(-30, 218);
     glVertex2f(-36, 218);
 
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(171, 194, 204);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(171, 194, 204);
     glVertex2f(-65, 290);
     glVertex2f(-55, 290);
     glVertex2f(-55, 275);
@@ -1381,8 +1379,10 @@ void Building_5()
     glVertex2f(40, 260);
     glVertex2f(40, 200);
 
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(121, 155, 252);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(121, 155, 252);
     glVertex2f(-10, 250);
     glVertex2f(0, 250);
     glVertex2f(0, 240);
@@ -1392,12 +1392,14 @@ void Building_5()
     glVertex2f(30, 240);
     glVertex2f(20, 240);
 
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(171, 194, 204);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(171, 194, 204);
     glVertex2f(-10, 220);
     glVertex2f(0, 220);
     glVertex2f(0, 210);
-    glVertex2f(-10,210);
+    glVertex2f(-10, 210);
     glVertex2f(20, 220);
     glVertex2f(30, 220);
     glVertex2f(30, 210);
@@ -1414,22 +1416,28 @@ void Building_6()
     glVertex2f(100, 300);
     glVertex2f(100, 200);
 
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(121, 155, 252);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(121, 155, 252);
     glVertex2f(65, 290);
     glVertex2f(75, 290);
     glVertex2f(75, 270);
     glVertex2f(65, 270);
 
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(171, 194, 204);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(171, 194, 204);
     glVertex2f(65, 255);
     glVertex2f(75, 255);
     glVertex2f(75, 235);
     glVertex2f(65, 235);
 
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(121, 155, 252);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(121, 155, 252);
     glVertex2f(65, 220);
     glVertex2f(75, 220);
     glVertex2f(75, 200);
@@ -1446,8 +1454,10 @@ void Building_7()
     glVertex2f(180, 320);
     glVertex2f(180, 200);
 
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(121, 155, 252);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(121, 155, 252);
     glVertex2f(110, 310);
     glVertex2f(120, 310);
     glVertex2f(120, 290);
@@ -1473,8 +1483,10 @@ void Building_7()
     glVertex2f(174, 210);
     glVertex2f(164, 210);
 
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(171, 194, 204);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(171, 194, 204);
     glVertex2f(135, 310);
     glVertex2f(150, 310);
     glVertex2f(150, 280);
@@ -1495,8 +1507,10 @@ void Building_8()
     glVertex2f(260, 300);
     glVertex2f(260, 200);
 
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(121, 155, 252);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(121, 155, 252);
     glVertex2f(190, 280);
     glVertex2f(200, 280);
     glVertex2f(200, 260);
@@ -1506,8 +1520,10 @@ void Building_8()
     glVertex2f(250, 260);
     glVertex2f(240, 260);
 
-    if(currentFade > 0.5f) glColor3ub(255, 235, 150);
-    else dimColor(171, 194, 204);
+    if (currentFade > 0.5f)
+        glColor3ub(255, 235, 150);
+    else
+        dimColor(171, 194, 204);
     glVertex2f(190, 240);
     glVertex2f(200, 240);
     glVertex2f(200, 220);
@@ -1519,7 +1535,7 @@ void Building_8()
     glEnd();
 }
 
-void car1(float carX,float carY,float wheelAngle)
+void car1(float carX, float carY, float wheelAngle)
 {
     glPushMatrix();
     glLineWidth(2.0);
@@ -1534,7 +1550,7 @@ void car1(float carX,float carY,float wheelAngle)
     glVertex2f(-325, 120);
     glVertex2f(-255, 120);
     glVertex2f(-255, 110);
-    dimColor(0,0,0);
+    dimColor(0, 0, 0);
     glVertex2f(-310, 125);
     glVertex2f(-305, 135);
     glVertex2f(-275, 135);
@@ -1555,13 +1571,13 @@ void car1(float carX,float carY,float wheelAngle)
 
     drawHeadlight(-255, 115, 150, 40, true);
 
-    dimColor(0,0,0);
-    Wheel_Structure(-310,110,7,0.5,0,0,0,wheelAngle);
-    Wheel_Structure(-275,110,7,0.5,0,0,0,wheelAngle);
+    dimColor(0, 0, 0);
+    Wheel_Structure(-310, 110, 7, 0.5, 0, 0, 0, wheelAngle);
+    Wheel_Structure(-275, 110, 7, 0.5, 0, 0, 0, wheelAngle);
     glPopMatrix();
 }
 
-void car2(float car2X,float car2Y,float wheel2Angle)
+void car2(float car2X, float car2Y, float wheel2Angle)
 {
     glPushMatrix();
     glLineWidth(2.0);
@@ -1576,7 +1592,7 @@ void car2(float car2X,float car2Y,float wheel2Angle)
     glVertex2f(-105, 145);
     glVertex2f(-55, 145);
     glVertex2f(-40, 140);
-    dimColor(0,0,0);
+    dimColor(0, 0, 0);
     glVertex2f(-105, 145);
     glVertex2f(-95, 155);
     glVertex2f(-65, 155);
@@ -1597,13 +1613,13 @@ void car2(float car2X,float car2Y,float wheel2Angle)
 
     drawHeadlight(-40, 135, 150, 40, true);
 
-    dimColor(0,0,0);
-    Wheel_Structure(-100,130,7,0.5,0,0,0,wheel2Angle);
-    Wheel_Structure(-60,130,7,0.5,0,0,0,wheel2Angle) ;
+    dimColor(0, 0, 0);
+    Wheel_Structure(-100, 130, 7, 0.5, 0, 0, 0, wheel2Angle);
+    Wheel_Structure(-60, 130, 7, 0.5, 0, 0, 0, wheel2Angle);
     glPopMatrix();
 }
 
-void car3(float car3X,float car3Y,float wheel3Angle)
+void car3(float car3X, float car3Y, float wheel3Angle)
 {
     glPushMatrix();
     glLineWidth(2.0);
@@ -1618,7 +1634,7 @@ void car3(float car3X,float car3Y,float wheel3Angle)
     glVertex2f(-440, 150);
     glVertex2f(-390, 150);
     glVertex2f(-375, 145);
-    dimColor(0,0,0);
+    dimColor(0, 0, 0);
     glVertex2f(-440, 150);
     glVertex2f(-430, 160);
     glVertex2f(-405, 160);
@@ -1639,13 +1655,13 @@ void car3(float car3X,float car3Y,float wheel3Angle)
 
     drawHeadlight(-375, 140, 150, 40, true);
 
-    dimColor(0,0,0);
-    Wheel_Structure(-440,135,7,0.5,0,0,0,wheel3Angle);
-    Wheel_Structure(-390,135,7,0.5,0,0,0,wheel3Angle) ;
+    dimColor(0, 0, 0);
+    Wheel_Structure(-440, 135, 7, 0.5, 0, 0, 0, wheel3Angle);
+    Wheel_Structure(-390, 135, 7, 0.5, 0, 0, 0, wheel3Angle);
     glPopMatrix();
 }
 
-void car4(float car4X,float car4Y,float wheel4Angle)
+void car4(float car4X, float car4Y, float wheel4Angle)
 {
     glPushMatrix();
     glLineWidth(4.0);
@@ -1660,7 +1676,7 @@ void car4(float car4X,float car4Y,float wheel4Angle)
     glVertex2f(165, 55);
     glVertex2f(210, 55);
     glVertex2f(230, 55);
-    dimColor(0,0,0);
+    dimColor(0, 0, 0);
     glVertex2f(165, 55);
     glVertex2f(175, 65);
     glVertex2f(200, 65);
@@ -1679,14 +1695,13 @@ void car4(float car4X,float car4Y,float wheel4Angle)
 
     drawHeadlight(140, 45, 150, 40, false);
 
-    dimColor(0,0,0);
-    Wheel_Structure(170,40,7,0.5,0,0,0,wheel4Angle);
-    Wheel_Structure(210,40,7,0.5,0,0,0,wheel4Angle);
+    dimColor(0, 0, 0);
+    Wheel_Structure(170, 40, 7, 0.5, 0, 0, 0, wheel4Angle);
+    Wheel_Structure(210, 40, 7, 0.5, 0, 0, 0, wheel4Angle);
     glPopMatrix();
 }
 
-// BUS
-void car5(float car5X,float car5Y,float wheel5Angle)
+void car5(float car5X, float car5Y, float wheel5Angle)
 {
     glPushMatrix();
     glLineWidth(2.0);
@@ -1697,7 +1712,7 @@ void car5(float car5X,float car5Y,float wheel5Angle)
     glVertex2f(-170, 60);
     glVertex2f(-50, 60);
     glVertex2f(-50, 12);
-    dimColor(0,0,0);
+    dimColor(0, 0, 0);
     glVertex2f(-140, 10);
     glVertex2f(-140, 40);
     glVertex2f(-130, 40);
@@ -1718,31 +1733,31 @@ void car5(float car5X,float car5Y,float wheel5Angle)
 
     dimColor(211, 227, 227);
     glBegin(GL_LINES);
-    glVertex2f(-127,40);
-    glVertex2f(-127,25);
-    glVertex2f(-110,40);
-    glVertex2f(-110,25);
-    glVertex2f(-90,40);
-    glVertex2f(-90,25);
-    glVertex2f(-72,40);
-    glVertex2f(-72,25);
-    glVertex2f(-55,40);
-    glVertex2f(-55,25);
-    glVertex2f(-170,40);
-    glVertex2f(-170,25);
-    glVertex2f(-140,40);
-    glVertex2f(-140,25);
+    glVertex2f(-127, 40);
+    glVertex2f(-127, 25);
+    glVertex2f(-110, 40);
+    glVertex2f(-110, 25);
+    glVertex2f(-90, 40);
+    glVertex2f(-90, 25);
+    glVertex2f(-72, 40);
+    glVertex2f(-72, 25);
+    glVertex2f(-55, 40);
+    glVertex2f(-55, 25);
+    glVertex2f(-170, 40);
+    glVertex2f(-170, 25);
+    glVertex2f(-140, 40);
+    glVertex2f(-140, 25);
     glEnd();
 
     drawHeadlight(-170, 30, 150, 40, false);
 
-    dimColor(0,0,0);
-    Wheel_Structure(-155,11,9,0.5,0,0,0,wheel5Angle);
-    Wheel_Structure(-92,12,9,0.5,0,0,0,wheel5Angle);
+    dimColor(0, 0, 0);
+    Wheel_Structure(-155, 11, 9, 0.5, 0, 0, 0, wheel5Angle);
+    Wheel_Structure(-92, 12, 9, 0.5, 0, 0, 0, wheel5Angle);
     glPopMatrix();
 }
 
-void car6(float car6X,float car6Y,float wheel6Angle)
+void car6(float car6X, float car6Y, float wheel6Angle)
 {
     glPushMatrix();
     glLineWidth(4.0);
@@ -1757,12 +1772,12 @@ void car6(float car6X,float car6Y,float wheel6Angle)
     glVertex2f(467, 55);
     glVertex2f(555, 55);
     glVertex2f(570, 50);
-    dimColor(0,0,0);
+    dimColor(0, 0, 0);
     glVertex2f(467, 55);
     glVertex2f(480, 70);
     glVertex2f(540, 70);
     glVertex2f(555, 55);
-    // Police Light (Always Bright)
+    // Police Light
     glColor3ub(22, 68, 219);
     glVertex2f(495, 70);
     glVertex2f(495, 75);
@@ -1791,14 +1806,13 @@ void car6(float car6X,float car6Y,float wheel6Angle)
 
     drawHeadlight(450, 45, 150, 40, false);
 
-    dimColor(0,0,0);
-    Wheel_Structure(480,40,9,0.5,0,0,0,wheel6Angle);
-    Wheel_Structure(545,40,9,0.5,0,0,0,wheel6Angle) ;
+    dimColor(0, 0, 0);
+    Wheel_Structure(480, 40, 9, 0.5, 0, 0, 0, wheel6Angle);
+    Wheel_Structure(545, 40, 9, 0.5, 0, 0, 0, wheel6Angle);
     glPopMatrix();
 }
 
-// Scene 2 Train
-void trainS2(float trainX,float trainY,float wheeltAngle)
+void trainS2(float trainX, float trainY, float wheeltAngle)
 {
     glPushMatrix();
     glTranslatef(trainX, trainY, 0.0f);
@@ -1812,7 +1826,7 @@ void trainS2(float trainX,float trainY,float wheeltAngle)
     glVertex2f(655, 205);
     glVertex2f(880, 205);
     glVertex2f(880, 175);
-    dimColor(0,0,0);
+    dimColor(0, 0, 0);
     glVertex2f(366, 186);
     glVertex2f(366, 192);
     glVertex2f(372, 192);
@@ -1893,29 +1907,29 @@ void trainS2(float trainX,float trainY,float wheeltAngle)
 
     drawHeadlight(352, 190, 300, 60, false);
 
-    dimColor(0,0,0);
+    dimColor(0, 0, 0);
     glLineWidth(6.0f);
     glBegin(GL_LINES);
-    glVertex2f(355,175);
-    glVertex2f(880,175);
+    glVertex2f(355, 175);
+    glVertex2f(880, 175);
     glEnd();
 
-    Wheel_Structure(360,175,4,1.0,0,0,0,wheeltAngle);
-    Wheel_Structure(375,175,4,1.0,0,0,0,wheeltAngle);
-    Wheel_Structure(410,175,4,1.0,0,0,0,wheeltAngle);
-    Wheel_Structure(430,175,4,1.0,0,0,0,wheeltAngle);
-    Wheel_Structure(460,175,4,1.0,0,0,0,wheeltAngle);
-    Wheel_Structure(485,175,4,1.0,0,0,0,wheeltAngle);
-    Wheel_Structure(510,175,4,1.0,0,0,0,wheeltAngle);
-    Wheel_Structure(560,175,4,1.0,0,0,0,wheeltAngle);
-    Wheel_Structure(580,175,4,1.0,0,0,0,wheeltAngle);
-    Wheel_Structure(640,175,4,1.0,0,0,0,wheeltAngle);
-    Wheel_Structure(680,175,4,1.0,0,0,0,wheeltAngle);
-    Wheel_Structure(700,175,4,1.0,0,0,0,wheeltAngle);
-    Wheel_Structure(820,175,4,1.0,0,0,0,wheeltAngle);
-    Wheel_Structure(840,175,4,1.0,0,0,0,wheeltAngle);
-    Wheel_Structure(780,175,4,1.0,0,0,0,wheeltAngle);
-    Wheel_Structure(800,175,4,1.0,0,0,0,wheeltAngle);
+    Wheel_Structure(360, 175, 4, 1.0, 0, 0, 0, wheeltAngle);
+    Wheel_Structure(375, 175, 4, 1.0, 0, 0, 0, wheeltAngle);
+    Wheel_Structure(410, 175, 4, 1.0, 0, 0, 0, wheeltAngle);
+    Wheel_Structure(430, 175, 4, 1.0, 0, 0, 0, wheeltAngle);
+    Wheel_Structure(460, 175, 4, 1.0, 0, 0, 0, wheeltAngle);
+    Wheel_Structure(485, 175, 4, 1.0, 0, 0, 0, wheeltAngle);
+    Wheel_Structure(510, 175, 4, 1.0, 0, 0, 0, wheeltAngle);
+    Wheel_Structure(560, 175, 4, 1.0, 0, 0, 0, wheeltAngle);
+    Wheel_Structure(580, 175, 4, 1.0, 0, 0, 0, wheeltAngle);
+    Wheel_Structure(640, 175, 4, 1.0, 0, 0, 0, wheeltAngle);
+    Wheel_Structure(680, 175, 4, 1.0, 0, 0, 0, wheeltAngle);
+    Wheel_Structure(700, 175, 4, 1.0, 0, 0, 0, wheeltAngle);
+    Wheel_Structure(820, 175, 4, 1.0, 0, 0, 0, wheeltAngle);
+    Wheel_Structure(840, 175, 4, 1.0, 0, 0, 0, wheeltAngle);
+    Wheel_Structure(780, 175, 4, 1.0, 0, 0, 0, wheeltAngle);
+    Wheel_Structure(800, 175, 4, 1.0, 0, 0, 0, wheeltAngle);
     glPopMatrix();
 }
 
@@ -1926,7 +1940,7 @@ void rail_track()
     for (int x1 = -350; x1 <= 341; x1 += 10)
     {
         glVertex2f(x1, 171);
-        glVertex2f(x1+5, 179);
+        glVertex2f(x1 + 5, 179);
     }
     glVertex2f(-350, 180);
     glVertex2f(350, 180);
@@ -1996,72 +2010,87 @@ void railCross()
 // --------------------------------------------------------
 void update_fades(int value)
 {
-    if (!Day && fadeS1 < 1.0f) fadeS1 += 0.02f;
-    if (Day && fadeS1 > 0.0f) fadeS1 -= 0.02f;
+    if (!Day && fadeS1 < 1.0f)
+        fadeS1 += 0.02f;
+    if (Day && fadeS1 > 0.0f)
+        fadeS1 -= 0.02f;
 
-    if (!isDay && fadeS2 < 1.0f) fadeS2 += 0.02f;
-    if (isDay && fadeS2 > 0.0f) fadeS2 -= 0.02f;
+    if (!isDay && fadeS2 < 1.0f)
+        fadeS2 += 0.02f;
+    if (isDay && fadeS2 > 0.0f)
+        fadeS2 -= 0.02f;
 
-    if(fadeS1 > 1.0f) fadeS1 = 1.0f;
-    if(fadeS1 < 0.0f) fadeS1 = 0.0f;
-    if(fadeS2 > 1.0f) fadeS2 = 1.0f;
-    if(fadeS2 < 0.0f) fadeS2 = 0.0f;
+    if (fadeS1 > 1.0f)
+        fadeS1 = 1.0f;
+    if (fadeS1 < 0.0f)
+        fadeS1 = 0.0f;
+    if (fadeS2 > 1.0f)
+        fadeS2 = 1.0f;
+    if (fadeS2 < 0.0f)
+        fadeS2 = 0.0f;
 
     glutPostRedisplay();
     glutTimerFunc(30, update_fades, 0);
 }
 
 // --------------------------------------------------------
-// Object Updates (Animations & Kinematics)
+// Object Updates
 // --------------------------------------------------------
-
 void update_Clouds(int value)
 {
     _move_cloud += 0.5f;
-    if (_move_cloud > 400.0f) _move_cloud = -800.0f;
+    // CHANGE THIS LINE: Perfect math tile shift instead of a hard reset
+    if (_move_cloud >= 250.0f) _move_cloud -= 250.0f; 
+    
     glutPostRedisplay();
     glutTimerFunc(20, update_Clouds, 0);
 }
 
 void update_car_1(int value)
 {
-    _move_car_1+=speedC1;
-    if (_move_car_1 > 1050.0f) _move_car_1 = -350.0f;
+    _move_car_1 += speedC1;
+    if (_move_car_1 > 1050.0f)
+        _move_car_1 = -350.0f;
     glutPostRedisplay();
     glutTimerFunc(20, update_car_1, 0);
 }
 void update_car_2(int value)
 {
-    _move_car_2+=speedC2;
-    if (_move_car_2 > 1050.0f) _move_car_2 = -350.0f;
+    _move_car_2 += speedC2;
+    if (_move_car_2 > 1050.0f)
+        _move_car_2 = -350.0f;
     glutPostRedisplay();
     glutTimerFunc(20, update_car_2, 0);
 }
 void update_car_3(int value)
 {
-    _move_car_3+=speedC3;
-    if (_move_car_3> 1050.0f) _move_car_3 = -350.0f;
+    _move_car_3 += speedC3;
+    if (_move_car_3 > 1050.0f)
+        _move_car_3 = -350.0f;
     glutPostRedisplay();
     glutTimerFunc(20, update_car_3, 0);
 }
 void update_car_4(int value)
 {
-    _move_car_4-=speedC4;
-    if (_move_car_4 <-1050.0f) _move_car_4 = 750.0f;
+    _move_car_4 -= speedC4;
+    if (_move_car_4 < -1050.0f)
+        _move_car_4 = 750.0f;
     glutPostRedisplay();
     glutTimerFunc(20, update_car_4, 0);
 }
 void update_car_5(int value)
 {
-    _move_car_5-=speedC5;
-    if (_move_car_5 <-1050.0f) _move_car_5 = 750.0f;
+    _move_car_5 -= speedC5;
+    if (_move_car_5 < -1050.0f)
+        _move_car_5 = 750.0f;
     glutPostRedisplay();
     glutTimerFunc(20, update_car_5, 0);
 }
 void update_car_6(int value)
 {
-    _move_car_6-=speedC6;
-    if (_move_car_6 <-1050.0f) _move_car_6 = 750.0f;
+    _move_car_6 -= speedC6;
+    if (_move_car_6 < -1050.0f)
+        _move_car_6 = 750.0f;
     glutPostRedisplay();
     glutTimerFunc(20, update_car_6, 0);
 }
@@ -2070,7 +2099,8 @@ void update_train(int value)
     if (moveTrain)
     {
         _move_train -= 1.8f;
-        if (_move_train < -1250.0f) _move_train = 750.0f;
+        if (_move_train < -1250.0f)
+            _move_train = 750.0f;
     }
     glutPostRedisplay();
     glutTimerFunc(20, update_train, 0);
@@ -2079,7 +2109,9 @@ void update_train(int value)
 void update_pedestrian(int value)
 {
     _move_Pedestrian += 0.8f;
-    if(_move_Pedestrian > 350.0f) _move_Pedestrian = -350.0f;
+    // CHANGE THIS LINE: Wait until fully off-screen (450) and wrap smoothly (-900)
+    if (_move_Pedestrian >= 450.0f) _move_Pedestrian -= 900.0f;
+    
     ped_leg_angle += 0.15f;
     glutPostRedisplay();
     glutTimerFunc(20, update_pedestrian, 0);
@@ -2091,13 +2123,14 @@ void update_pedestrian(int value)
 
 void update_celestial(int value)
 {
-    // Speed increases drastically if the mouse button is held down (Fast-Forward mode!)
+    // Slower normal speed, significantly faster when mouse is held
     float speed = fastForward ? 0.025f : 0.0015f;
     celestial_angle += speed;
 
-    if (celestial_angle >= 6.28318f) celestial_angle -= 6.28318f;
+    if (celestial_angle >= 6.28318f)
+        celestial_angle -= 6.28318f;
 
-    // Automatically trigger Night when Sun goes below horizon (PI radians)
+    // Automatically trigger Night when Sun goes below horizon
     if (celestial_angle < 3.14159f)
     {
         Day = true;
@@ -2118,7 +2151,8 @@ void update_angle_c1(int value)
     if (rotateC1)
     {
         angleC1 -= (speedC1 / 7.0f) * 57.295f;
-        if (angleC1 <= -360.0f) angleC1 += 360.0f;
+        if (angleC1 <= -360.0f)
+            angleC1 += 360.0f;
     }
     glutPostRedisplay();
     glutTimerFunc(20, update_angle_c1, 0);
@@ -2129,7 +2163,8 @@ void update_angle_c2(int value)
     if (rotateC2)
     {
         angleC2 -= (speedC2 / 7.0f) * 57.295f;
-        if (angleC2 <= -360.0f) angleC2 += 360.0f;
+        if (angleC2 <= -360.0f)
+            angleC2 += 360.0f;
     }
     glutPostRedisplay();
     glutTimerFunc(20, update_angle_c2, 0);
@@ -2137,10 +2172,11 @@ void update_angle_c2(int value)
 
 void update_angle_c3(int value)
 {
-    if(rotateC3)
+    if (rotateC3)
     {
         angleC3 -= (speedC3 / 7.0f) * 57.295f;
-        if (angleC3 <= -360.0f) angleC3 += 360.0f;
+        if (angleC3 <= -360.0f)
+            angleC3 += 360.0f;
     }
     glutPostRedisplay();
     glutTimerFunc(20, update_angle_c3, 0);
@@ -2148,10 +2184,11 @@ void update_angle_c3(int value)
 
 void update_angle_c4(int value)
 {
-    if(rotateC4)
+    if (rotateC4)
     {
         angleC4 += (speedC4 / 7.0f) * 57.295f;
-        if (angleC4 >= 360.0f) angleC4 -= 360.0f;
+        if (angleC4 >= 360.0f)
+            angleC4 -= 360.0f;
     }
     glutPostRedisplay();
     glutTimerFunc(20, update_angle_c4, 0);
@@ -2159,10 +2196,11 @@ void update_angle_c4(int value)
 
 void update_angle_c5(int value)
 {
-    if(rotateC5)
+    if (rotateC5)
     {
         angleC5 += (speedC5 / 9.0f) * 57.295f;
-        if (angleC5 >= 360.0f) angleC5 -= 360.0f;
+        if (angleC5 >= 360.0f)
+            angleC5 -= 360.0f;
     }
     glutPostRedisplay();
     glutTimerFunc(20, update_angle_c5, 0);
@@ -2170,10 +2208,11 @@ void update_angle_c5(int value)
 
 void update_angle_c6(int value)
 {
-    if(rotateC6)
+    if (rotateC6)
     {
         angleC6 += (speedC6 / 9.0f) * 57.295f;
-        if (angleC6 >= 360.0f) angleC6 -= 360.0f;
+        if (angleC6 >= 360.0f)
+            angleC6 -= 360.0f;
     }
     glutPostRedisplay();
     glutTimerFunc(20, update_angle_c6, 0);
@@ -2183,8 +2222,9 @@ void update_angle_train(int value)
 {
     if (rotateWheel && moveTrain)
     {
-        angle_Train += (1.8f / 4.0f) * 57.295f;
-        if (angle_Train >= 360.0f) angle_Train -= 360.0f;
+        angle_Train += (1.8f / 10.0f) * 57.295f;
+        if (angle_Train >= 360.0f)
+            angle_Train -= 360.0f;
     }
     glutPostRedisplay();
     glutTimerFunc(20, update_angle_train, 0);
@@ -2192,10 +2232,11 @@ void update_angle_train(int value)
 
 void update_angle_wheel(int value)
 {
-    if(rotation && mt)
+    if (rotation && mt)
     {
         angle += (1.8f / 10.0f) * 57.295f;
-        if (angle >= 360.0f) angle -= 360.0f;
+        if (angle >= 360.0f)
+            angle -= 360.0f;
     }
     glutPostRedisplay();
     glutTimerFunc(20, update_angle_wheel, 0);
@@ -2237,7 +2278,7 @@ void Scene1()
 
     mountain();
     trainLine();
-    aircraft(_move_aircraft,0,0);
+    aircraft(_move_aircraft, 0, 0);
 
     building1();
     building2();
@@ -2249,7 +2290,7 @@ void Scene1()
     St_Building_3();
     St_Building_4();
 
-    Train(_move_Train,0,angle);
+    Train(_move_Train, 0, angle);
     tree1();
     tree2();
     Grass();
@@ -2260,9 +2301,11 @@ void Scene1()
     renderStationLamp(85);
     renderStationLamp(125);
 
-    if (currentFade > 0.5f) glColor3ub(255, 255, 255);
-    else glColor3ub(0, 0, 0);
-    renderText(-35,174,"Daffodil Smart City");
+    if (currentFade > 0.5f)
+        glColor3ub(255, 255, 255);
+    else
+        glColor3ub(0, 0, 0);
+    renderText(-35, 174, "Daffodil Smart City");
     glutSwapBuffers();
     glutTimerFunc(250000, callScene2, 0);
 }
@@ -2303,30 +2346,52 @@ void Scene2()
     Building_8();
 
     Tree1();
+    // --- DRAWING LOGIC WITH CORRECT LAYERING ---
+
+    // 1. Far Background (Clouds, Buildings, stars, etc. are already drawn)
+
+    // 2. ALL Pedestrians (Behind lamp posts, behind train)
+    // This ordering makes them walk ON the grass.
+
+    // Calculate and draw the 3 original left-to-right pedestrians
+    // Use wider boundaries (450 and 900) so they fully exit the screen before teleporting
+    float px1 = _move_Pedestrian;
+    float px2 = _move_Pedestrian + 300.0f;
+    if (px2 > 450.0f) px2 -= 900.0f;
+    float px3 = _move_Pedestrian + 600.0f;
+    if (px3 > 450.0f) px3 -= 900.0f;
+
+    drawPedestrian(px1, 185.0f, 50, 50, 200, 0.0f); // Blue shirt
+    drawPedestrian(px2, 195.0f, 200, 50, 50, 1.5f); // Red shirt
+    drawPedestrian(px3, 190.0f, 50, 200, 50, 3.0f); // Green shirt
+
+    // Draw the new Right-to-Left pedestrian (a black silhouette)
+    float px4 = _move_Pedestrian_RtoL;
+    drawPedestrian(px4, 192.0f, 0, 0, 0, ped_leg_angle_RtoL); // Black silhouette
+
+    // 3. Lamp Posts (Drawn over pedestrians, making them appear behind)
     renderCityLamp(310);
     renderCityLamp(0);
     renderCityLamp(-335);
 
-    car3(_move_car_3,10,angleC3);
-    car2(_move_car_2,7,angleC2);
-    car1(_move_car_1,5,angleC1);
-    car4(_move_car_4,5,angleC4);
-    car6(_move_car_6,-4,angleC6);
-    car5(_move_car_5,-4,angleC5);
+    // 4. Train and Cars (Far foreground layer, drawn over everything)
+    trainS2(_move_train, 1, angle_Train);
 
-    trainS2(_move_train,1,angle_Train);
-
-    // Draw the walking Pedestrian on the upper sidewalk grass
-    drawPedestrian(_move_Pedestrian, 100);
+    car3(_move_car_3, 10, angleC3);
+    car2(_move_car_2, 7, angleC2);
+    car1(_move_car_1, 5, angleC1);
+    car4(_move_car_4, 5, angleC4);
+    car6(_move_car_6, -4, angleC6);
+    car5(_move_car_5, -4, angleC5);
 
     glutSwapBuffers();
 }
 
 void keyboard(unsigned char key, int x, int y)
 {
-    switch(key)
+    switch (key)
     {
-    //Scene1
+        // Scene1
     case 'x':
     case 'X':
         mt = !mt;
@@ -2336,15 +2401,17 @@ void keyboard(unsigned char key, int x, int y)
         rotation = !rotation;
         break;
     case 'O':
-        speed_AC+=0.5;
-        if (speed_AC>10.0f) speed_AC=10.0f;
+        speed_AC += 0.5;
+        if (speed_AC > 10.0f)
+            speed_AC = 10.0f;
         break;
     case 'o':
-        speed_AC-=0.5;
-        if (speed_AC<0.0f) speed_AC=0.0f;
+        speed_AC -= 0.5;
+        if (speed_AC < 0.0f)
+            speed_AC = 0.0f;
         break;
 
-    //Scene 2
+        // Scene 2
     case 't':
     case 'T':
         moveTrain = !moveTrain;
@@ -2354,72 +2421,84 @@ void keyboard(unsigned char key, int x, int y)
         break;
 
     case 'Y':
-        speedC1+=0.5f;
-        if(speedC1>10.0f)speedC1=10.0f;
+        speedC1 += 0.5f;
+        if (speedC1 > 10.0f)
+            speedC1 = 10.0f;
         break;
     case 'y':
-        speedC1-=0.5f;
-        if(speedC1<0.0f)speedC1=0.0f;
+        speedC1 -= 0.5f;
+        if (speedC1 < 0.0f)
+            speedC1 = 0.0f;
         break;
     case '2':
         rotateC1 = !rotateC1;
         break;
 
     case 'R':
-        speedC2+=0.5f;
-        if(speedC2>10.0f)speedC2=10.0f;
+        speedC2 += 0.5f;
+        if (speedC2 > 10.0f)
+            speedC2 = 10.0f;
         break;
     case 'r':
-        speedC2-=0.5f;
-        if(speedC2<0.0f)speedC2=0.0f;
+        speedC2 -= 0.5f;
+        if (speedC2 < 0.0f)
+            speedC2 = 0.0f;
         break;
     case '1':
         rotateC2 = !rotateC2;
         break;
 
     case 'B':
-        speedC3+=0.5f;
-        if(speedC3>10.0f)speedC3=10.0f;
+        speedC3 += 0.5f;
+        if (speedC3 > 10.0f)
+            speedC3 = 10.0f;
         break;
     case 'b':
-        speedC3-=0.5f;
-        if(speedC3<0.0f)speedC3=0.0f;
+        speedC3 -= 0.5f;
+        if (speedC3 < 0.0f)
+            speedC3 = 0.0f;
         break;
     case '3':
         rotateC3 = !rotateC3;
         break;
 
     case 'P':
-        speedC4+=0.5f;
-        if(speedC4>10.0f)speedC4=10.0f;
+        speedC4 += 0.5f;
+        if (speedC4 > 10.0f)
+            speedC4 = 10.0f;
         break;
     case 'p':
-        speedC4-=0.5f;
-        if(speedC4<0.0f)speedC4=0.0f;
+        speedC4 -= 0.5f;
+        if (speedC4 < 0.0f)
+            speedC4 = 0.0f;
         break;
     case '4':
         rotateC4 = !rotateC4;
         break;
 
     case 'W':
-        speedC5+=0.5f;
-        if(speedC5>10.0f)speedC5=10.0f;
+        speedC5 += 0.5f;
+        if (speedC5 > 10.0f)
+            speedC5 = 10.0f;
         break;
     case 'w':
-        speedC5-=0.5f;
-        if(speedC5<0.0f)speedC5=0.0f;
+        speedC5 -= 0.5f;
+        if (speedC5 < 0.0f)
+            speedC5 = 0.0f;
         break;
     case '5':
         rotateC5 = !rotateC5;
         break;
 
     case 'C':
-        speedC6+=0.5f;
-        if(speedC6>10.0f)speedC6=10.0f;
+        speedC6 += 0.5f;
+        if (speedC6 > 10.0f)
+            speedC6 = 10.0f;
         break;
     case 'c':
-        speedC6-=0.5f;
-        if(speedC6<0.0f)speedC6=0.0f;
+        speedC6 -= 0.5f;
+        if (speedC6 < 0.0f)
+            speedC6 = 0.0f;
         break;
     case '6':
         rotateC6 = !rotateC6;
@@ -2443,25 +2522,31 @@ void keyboard(unsigned char key, int x, int y)
 void update_cloud(int value)
 {
     _move_Cloud += 0.2f;
-    if (_move_Cloud > 800.0f) _move_Cloud = -800.0f;
+    
+    // CHANGE THIS: Perfect math tile shift for Scene 1 (Wrap at 200)
+    if (_move_Cloud >= 200.0f)
+        _move_Cloud -= 200.0f;
+        
     glutPostRedisplay();
     glutTimerFunc(20, update_cloud, 0);
 }
 
 void update_aircraft(int value)
 {
-    _move_aircraft+=speed_AC;
-    if(_move_aircraft>=1050.0f) _move_aircraft=-350.0f;
+    _move_aircraft += speed_AC;
+    if (_move_aircraft >= 1050.0f)
+        _move_aircraft = -350.0f;
     glutPostRedisplay();
     glutTimerFunc(20, update_aircraft, 0);
 }
 
 void update_Train(int value)
 {
-    if(mt)
+    if (mt)
     {
         _move_Train -= 1.8f;
-        if(_move_Train<-1400) _move_Train=350;
+        if (_move_Train < -1400)
+            _move_Train = 350;
     }
     glutPostRedisplay();
     glutTimerFunc(20, update_Train, 0);
@@ -2471,29 +2556,46 @@ void inIt()
 {
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
-    gluOrtho2D(-350.0f, 350.0f,0.0f, 350.0f);
+    gluOrtho2D(-350.0f, 350.0f, 0.0f, 350.0f);
     glMatrixMode(GL_MODELVIEW);
 }
-
-int main(int argc, char** argv)
+// Logic for the new Right-to-Left pedestrian
+void update_pedestrian_RtoL(int value)
 {
+    _move_Pedestrian_RtoL -= .8f; // Walking from right (positive) to left (negative)
+    // Seamless looping check: if it goes past the far left edge, warp back to far right.
+    if (_move_Pedestrian_RtoL <= -450.0f) _move_Pedestrian_RtoL += 900.0f;
+    
+    // Leg walk cycle
+    ped_leg_angle_RtoL += 0.15f; // A bit faster walk
+    glutPostRedisplay();
+    glutTimerFunc(20, update_pedestrian_RtoL, 0); // Reset timer
+}
+int main(int argc, char **argv)
+{
+    
     glutInit(&argc, argv);
     glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB);
     glutInitWindowSize(600, 600); // Expanded for better desktop viewing
-    glutInitWindowPosition(100,100);
+    glutInitWindowPosition(100, 100);
     glutCreateWindow("Daffodil Smart City - Final Architecture");
     inIt();
 
     glutDisplayFunc(Scene1);
 
+    // Start original animation timers
+  
+    
+
     // Automation Timers
     glutTimerFunc(30, update_fades, 0);
-    glutTimerFunc(30, update_celestial, 0); // Triggers the auto-orbit and day/night sync
-
+    glutTimerFunc(30, update_celestial, 0); 
+    glutTimerFunc(20, update_pedestrian_RtoL, 0); 
+    
     glutTimerFunc(20, update_cloud, 0);
     glutTimerFunc(20, update_Train, 0);
     glutTimerFunc(20, update_angle_wheel, 0);
-    glutTimerFunc(20, update_aircraft, 0);
+    glutTimerFunc(20, update_aircraft, 0); // Keep only ONE of these!
 
     glutTimerFunc(20, update_Clouds, 0);
     glutTimerFunc(20, update_car_1, 0);
